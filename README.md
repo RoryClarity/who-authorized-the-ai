@@ -1,0 +1,53 @@
+# Who Authorized the AI?
+
+A small, runnable Python demonstration of approval boundaries and audit evidence for AI-agent workflows.
+
+## The scenario
+
+An AI booking agent is allowed to manage a reservation, but a price increase from **$200 to $260** crosses a human-approval threshold. The agent may request approval; it may not approve its own request. Approval is bound to the exact booking, amount, and action.
+
+This repository uses synthetic data only. It is an educational reference implementation, not a production authorization system or a security certification.
+
+## What the demo demonstrates
+
+- A defined policy threshold for price increases.
+- A human approval decision tied to one exact change.
+- Rejection of missing, mismatched, or agent-originated approval.
+- Structured audit events for the request and decision.
+- Unit tests for expected and rejected paths.
+
+## Run it
+
+Requires Python 3.10 or newer. No third-party packages are required.
+
+```bash
+python demo.py
+python -m unittest discover -s tests -v
+```
+
+The demo prints a JSON summary and writes no personal or customer data. A sample event sequence is in [sample_audit.jsonl](sample_audit.jsonl).
+
+## Example policy
+
+| Condition | Result |
+|---|---|
+| Increase is at or below $25 | Automatically allowed |
+| Increase exceeds $25 | Human approval required |
+| Approval amount or booking does not match | Denied |
+| Approver is the AI agent itself | Denied |
+
+The demo's sample booking changes from $200 to $260, so the $60 increase requires an explicit human approval.
+
+## Important design boundary
+
+An approval is not a general permission slip. It authorizes only the specific booking change represented by the booking ID and proposed amount. A production system should additionally enforce identity and authorization server-side, use tamper-evident centralized logging, protect secrets, handle concurrency and replay, and independently verify the approver's authority.
+
+## Clarity Foundry
+
+Clarity Foundry helps organizations assess AI workflow access boundaries, human approvals, audit evidence, control failures, and prioritized remediation.
+
+The **AI Access & Auditability Assessment** is a focused review of one AI workflow. Contact Clarity Foundry through [clarityfoundry.online](https://clarityfoundry.online).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
