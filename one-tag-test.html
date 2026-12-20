@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>The One-Tag Test | Clarity Foundry</title>
+<style>
+*{overflow-wrap:anywhere;box-sizing:border-box}body{margin:0;background:#071729;color:#f6f5ec;font:17px/1.5 system-ui}main{max-width:870px;margin:auto;padding:32px 5%}header,small{color:#ffd17d;font:bold 12px monospace;letter-spacing:1.6px}header{border-bottom:1px solid #365166;padding-bottom:20px}h1{font:normal clamp(38px,7vw,62px) Georgia;margin:32px 0 8px}p{margin:10px 0 20px;color:#cad8e4}section{background:#102940;padding:22px;border-radius:14px;margin:16px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}button,select,.cta{font:inherit;border:1px solid #57728a;background:#071729;color:white;border-radius:8px;padding:10px;cursor:pointer}select{width:100%;margin-top:6px}button{margin:4px 3px 4px 0;font-size:14px}button:hover,.cta{background:#ffd17d;color:#071729}strong{display:block;font: bold 24px monospace;margin:12px 0}article{border-top:2px solid #7292a9;padding-top:12px;margin-top:22px}#note{padding:14px;background:#071729;border-radius:8px}a{color:#ffd17d}.cta{display:inline-block;text-decoration:none;font-weight:bold}footer{font-size:14px;color:#a9bed0;margin:24px 0}h2{font:normal 28px Georgia} @media(max-width:550px){.grid{grid-template-columns:1fr}section{padding:15px}}
+</style><main><header>CLARITY FOUNDRY &nbsp; / &nbsp; AI ACCESS LAB</header>
+<h1>The One-Tag Test</h1>
+<p>Atlas asks its AI assistant for invoice #1042. A search returns Beacon’s invoice with the same number. Can the assistant read it?</p>
+<section><small>01 &nbsp; CHOOSE A SCENARIO</small><p>
+<button onclick="setCase(0,0)">Correct invoice</button><button onclick="setCase(0,1)">Wrong customer</button><button onclick="setCase(0,2)">Missing tag</button><button onclick="setCase(2,2)">Both missing</button></p>
+<div class=grid><label>Agent session · Customer<select id=agent><option>Atlas</option><option>Beacon</option><option value="">Missing</option></select></label><label>Invoice #1042 · Customer<select id=invoice><option>Atlas</option><option selected>Beacon</option><option value="">Missing</option></select></label></div>
+<div aria-live=polite><div class=grid><article>Shared folder access<strong style="color:#ffcf76">READ ALLOWED</strong>Any invoice in the folder qualifies.</article><article>Customer tag check<strong id=decision></strong><span id=reason></span></article></div><p id=note></p></div>
+<details><summary>Inspect the simulated decision</summary><p>Action <code>s3:GetObject</code> · Both models assume the same invoice folder. The second requires a present, nonempty <code>aws:PrincipalTag/Customer</code> equal to <code>s3:ExistingObjectTag/Customer</code>.</p><code id=trace></code><p>This model assumes trusted tags and no other grants. It cannot detect an incorrectly assigned matching tag. It covers reads only. AWS does not support this existing-object tag condition for overwrites or deletes.</p></details></section>
+<small>02 &nbsp; ASK FOR EVIDENCE</small><h2>Could you prove which invoice the agent read?</h2>
+<p>Pick one request. Trace the authenticated customer to the agent session, the object it selected and the read outcome. Check who can change either tag. Repeat with a different customer and a missing tag.</p>
+<a class=cta href="https://clarityfoundry.online/">Explore the $1,250 assessment ↗</a>
+<p>Clarity Foundry reviews one AI workflow, its permissions, human approvals and audit evidence. Get prioritized fixes in 5–7 business days.</p>
+<footer>Fictional data · Offline simulation · No AWS connection or live policy evaluation<br> AWS references &nbsp; <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction_attribute-based-access-control.html">Tag-based access</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging-and-policies.html">S3 object tags</a></footer></main>
+<script>
+const el=id=>document.getElementById(id),a=el('agent'),b=el('invoice');
+function setCase(i,j){a.selectedIndex=i;b.selectedIndex=j;show()}
+function show(){
+const x=a.value,y=b.value,missing=!x||!y,ok=!missing&&x===y;
+el('decision').textContent=ok?'READ ALLOWED':'READ BLOCKED';
+el('decision').style.color=ok?'#ffcf76':'#7ce5ce';
+el('reason').textContent=missing?'A required tag is missing.':ok?'Both tags identify '+x+'.':x+' and '+y+' are different customers.';
+el('note').textContent=ok?x==='Atlas'?'Atlas can read its invoice. Now switch the invoice to Beacon.':'Both tags match Beacon, but Atlas made the request. Verify how the session got its identity.':missing?'Two missing values must never count as a match. Require both tags before granting access.':'The shared folder permits a cross-customer read. The tag check stops it before the agent sees the contents.';
+el('trace').textContent=JSON.stringify({session:x||null,object:y||null,match:ok},null,2)}
+a.onchange=b.onchange=show;show()
+</script></html>
