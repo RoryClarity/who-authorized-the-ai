@@ -1,5 +1,9 @@
 # Who Authorized the AI?
 
+**[Open the interactive walkthrough](https://roryclarity.github.io/who-authorized-the-ai/who-authorized-the-ai.html)** · No installation required.
+
+Compare a $260 request approved only for $250 with a review approving the full $260. Explore eight recorded scenarios and 30 synthetic audit events. The browser replays sample evidence without testing a live system.
+
 A small, runnable Python demonstration of approval boundaries and audit evidence for AI-agent workflows.
 
 ## The scenario
