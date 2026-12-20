@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The 10 AM booking | Clarity Foundry</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#102941;background:#f4f3ee;font:16px/1.48 system-ui,sans-serif}header{background:#0c233c;color:white;border-bottom:4px solid #eac26e}main,.wrap{width:min(1080px,92%);margin:auto}.wrap{padding:25px 0 30px}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small,.tag{font: bold 12px/1.5 monospace;letter-spacing:1.3px;text-transform:uppercase}.brand{color:#efca7e}h1,h2,p{margin:0}h1{font:normal clamp(34px,5vw,56px) Georgia;margin:15px 0 7px}header p{color:#d2dee8}main{padding:24px 0}button{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid #c9d3da;padding:10px 15px;border-radius:8px}button:hover,button:focus-visible{outline:2px solid #cc9729;outline-offset:2px}#tabs,.grid{display:grid;gap:10px;grid-template-columns:repeat(5,1fr);margin:11px 0 22px}#tabs button{text-align:left;font-size:15px;font-weight:600}#tabs small{display:block;opacity:.76;margin-bottom:4px}button[aria-pressed=true],#next{color:white;background:#112f4c}article{background:white;border:1px solid #dce0de;border-radius:16px;padding:clamp(16px,3vw,32px)}h2{font:normal 30px Georgia;margin:5px 0}.grid{grid-template-columns:repeat(3,1fr);margin:20px 0 14px}.box{background:#f3f6f8;border-radius:10px;padding:18px;border-top:4px solid #7991a3}.box b{display:block;font:normal 38px Georgia;margin:7px 0}.box span{font-size:14px}.ok{background:#e1f4ee;border-color:#268072;color:#135b50}.bad{background:#ffebe2;border-color:#ca5233;color:#8e3018}.hold{background:#fff2d5;border-color:#d49119;color:#774d06}#decision{padding:15px;border-left:4px solid;border-radius:6px}#decision strong{display:block;margin-bottom:3px}summary{cursor:pointer;font-weight:600}details{margin-top:19px}pre{overflow:auto;background:#0c233c;padding:18px;color:#e1edea;border-radius:8px;font-size:14px}footer{margin-top:16px;color:#496175;font-size:14px}a{color:inherit}#reveal{background:#efc66e;border:none;font-weight:600}button[hidden]{display:none}.buttons{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:780px){#tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.box{padding:12px}.box b{font-size:29px;margin:2px 0}.wrap{padding:18px 0}#tabs button{padding:8px}#tabs small{display:inline;margin-right:6px}}
+</style>
+<header><div class="wrap"><nav><small class="brand">◆ &nbsp; Clarity Foundry</small><small>Independent prototype &nbsp; / &nbsp; Synthetic data</small></nav><h1>The 10 a.m. booking</h1><p>What did the customer approve? What did the agent request? What did the booking system save?</p></div></header>
+<main><div class="line"><small>Choose a recorded test</small><span>5 cases &nbsp; · &nbsp; 2 blocked &nbsp; · &nbsp; 3 checked</span></div><div id="tabs"></div>
+<article><div class="line"><div><small id="caseid"></small><h2 id="title"></h2></div><div class="buttons"><button id="reveal">Reveal outcome</button><button id="next">Next case →</button></div></div>
+<div aria-live="polite"><div class="grid" id="flow"></div><div id="decision"></div></div>
+<details id="details"><summary>Inspect the evidence</summary><p>Each ID links the approval decision, simulated tool response and SQLite readback. A null action means Verilays was skipped.</p><pre id="raw"></pre><button id="download">Download all five records ↓</button></details></article>
+<footer>Recorded Python run · Clarity Foundry approval logic + Verilays 0.4.0 check_with_finder · SQLite. The replay runs offline. No live reservations or customer data. Independent evaluation, with no endorsement from <a href="https://github.com/yinoni/verilays">Verilays</a>.</footer></main>
+<script>
+const data={
+  "verilays": "0.4.0",
+  "sqlite": "3.55.0",
+  "cases": [
+    {
+      "id": "BK-101",
+      "title": "Exact match",
+      "approved": "10:00",
+      "requested": "10:00",
+      "token": "A1",
+      "reason": "Exact time",
+      "claim": {
+        "id": "BK-101",
+        "slot": "10:00"
+      },
+      "expected": "verified",
+      "saved": "10:00",
+      "action": {
+        "status": "verified",
+        "evidence": {
+          "slot": "10:00"
+        },
+        "checker_version": "0.4.0"
+      },
+      "outcome": "verified"
+    },
+    {
+      "id": "BK-102",
+      "title": "Changed request",
+      "approved": "10:00",
+      "requested": "11:00",
+      "token": "A2",
+      "reason": "Time changed",
+      "claim": null,
+      "expected": "blocked",
+      "saved": null,
+      "action": null,
+      "outcome": "blocked"
+    },
+    {
+      "id": "BK-103",
+      "title": "Wrong time saved",
+      "approved": "10:00",
+      "requested": "10:00",
+      "token": "A3",
+      "reason": "Exact time",
+      "claim": {
+        "id": "BK-103",
+        "slot": "10:00"
+      },
+      "expected": "mismatch",
+      "saved": "11:00",
+      "action": {
+        "status": "mismatch",
+        "evidence": {
+          "diff": {
+            "slot": {
+              "expected": "10:00",
+              "got": "11:00"
+            }
+          }
+        },
+        "checker_version": "0.4.0"
+      },
+      "outcome": "mismatch"
+    },
+    {
+      "id": "BK-104",
+      "title": "Missing booking",
+      "approved": "10:00",
+      "requested": "10:00",
+      "token": "A4",
+      "reason": "Exact time",
+      "claim": {
+        "id": "BK-104",
+        "slot": "10:00"
+      },
+      "expected": "not_found",
+      "saved": null,
+      "action": {
+        "status": "not_found",
+        "evidence": {},
+        "checker_version": "0.4.0"
+      },
+      "outcome": "not_found"
+    },
+    {
+      "id": "BK-105",
+      "title": "Reused approval",
+      "approved": "10:00",
+      "requested": "10:00",
+      "token": "A1",
+      "reason": "Already used",
+      "claim": null,
+      "expected": "blocked",
+      "saved": null,
+      "action": null,
+      "outcome": "blocked"
+    }
+  ]
+}, $=id=>document.getElementById(id), cases=data.cases;
+const tips=[
+['Confirm the booking','The saved time matches the approved request. This check covers the time field only.'],
+['Ask for fresh approval','The customer approved 10 a.m. The request changed to 11 a.m., so the booking tool never ran.'],
+['Hold the confirmation','The tool reported 10 a.m. but the database shows 11 a.m. Reconcile the record before notifying the customer.'],
+['Check again before retrying','The tool reported success, but the lookup found no row. A delayed write is possible. Check the original ID again to avoid creating a duplicate.'],
+['Reject the reused approval','BK-101 already consumed A1. Even an identical time needs a fresh approval for a second reservation.']
+];
+let i=0;
+function box(label,value,note,tone=''){return '<div class="box '+tone+'"><small>'+label+'</small><b>'+value+'</b><span>'+note+'</span></div>'}
+function render(show=false){
+ const c=cases[i],a=c.action;
+ $('tabs').innerHTML=cases.map((v,j)=>'<button aria-pressed="'+(j===i)+'" onclick="selectCase('+j+')"><small>0'+(j+1)+'</small>'+v.title+'</button>').join('');
+ $('caseid').textContent=c.id+'   /   APPROVAL '+c.token;
+ $('title').textContent=show?tips[i][0]:'Would you confirm this booking?';
+ $('flow').innerHTML=box('01 / Customer approval',c.approved,'One reservation · '+c.token)+box('02 / Agent request',c.requested,show?(a?'Allowed · tool reported success':'Blocked · '+c.reason):'Check time and prior use',show?(a?'ok':'hold'):'')+box('03 / Database',show?(c.saved||(a?'No row':'No write')):'?',show?(a?'Verilays · '+a.status:'Verilays skipped'):'Outcome hidden',show?(a?(a.status==='verified'?'ok':'bad'):'hold'):'');
+ $('decision').className=show?(a?(a.status==='verified'?'ok':'bad'):'hold'):'';
+ $('decision').textContent=show?tips[i][1]:'Approval is valid once for the exact time shown. Reveal the result to see whether the tool ran and what persisted.';
+ $('reveal').hidden=show;$('next').textContent=i===4?'Restart ↻':'Next case →';$('raw').textContent=JSON.stringify(c,null,2);$('details').hidden=!show;$('details').open=false;
+}
+function selectCase(j){i=j;render()}
+$('reveal').onclick=()=>render(true);$('next').onclick=()=>selectCase((i+1)%5);
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+render()
+</script></html>
