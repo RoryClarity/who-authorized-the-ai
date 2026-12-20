@@ -1,5 +1,7 @@
 # Who Authorized the AI?
 
+**[Try the Chatbot Accountability Demo](https://roryclarity.github.io/who-authorized-the-ai/chatbot-accountability.html)** · Test seven synthetic refund cases, compare approvals with payments and export the decision record. [Request the $1,250 assessment](https://clarityfoundry.online/book?need=Assessment).
+
 **[Try the One-Tag Test](https://roryclarity.github.io/who-authorized-the-ai/one-tag-test.html)** · Two customers have invoice #1042. Change the customer tags to see which reads the simulated check blocks and when matching tags can still mislead.
 
 **[Try the $0.01 invoice test](https://roryclarity.github.io/who-authorized-the-ai/invoice-penny-test.html)** · Change the amount, supplier or agent role, then inspect the decision record. This standalone simulation uses synthetic data and makes no payments or Snowflake calls.

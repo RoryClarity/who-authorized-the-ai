@@ -1,0 +1,47 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Chatbot Accountability Demo • Clarity Foundry</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f0;color:#122942;font:16px/1.48 system-ui}main,header>div{max-width:1080px;margin:auto;padding:24px}header{background:#10273f;color:white;border-top:5px solid #d7ad5a}small,h3{font:bold 12px/1.6 system-ui;letter-spacing:1.6px;text-transform:uppercase}small{color:#efc978}h1{font:normal clamp(32px,4vw,50px)/1.07 Georgia;margin:20px 0}header p{color:#ccdae6;max-width:760px}nav,.row{display:flex;gap:9px;flex-wrap:wrap}button,select{font:inherit;border:1px solid #adbac4;border-radius:8px;background:white;padding:10px;color:inherit;cursor:pointer}button:hover,button[aria-pressed=true],#save{background:#183e5c;color:white}section{display:grid;grid-template-columns:1fr 1.18fr;gap:18px;margin:20px 0}article,details{background:white;padding:22px;border-radius:14px;border:1px solid #dce0e2;min-width:0}h3{margin:0 0 12px;color:#45627c}blockquote{background:#edf3fa;margin:10px 0;padding:14px;border-radius:12px 12px 12px 0}blockquote+blockquote{background:#fff4df;margin-left:24px}label{display:block;margin:14px 0}select{width:100%;margin-top:5px}input{width:19px;height:19px;vertical-align:middle;accent-color:#185e52}h2{font:normal 29px Georgia;margin:10px 0}b{color:#086556}.bad{color:#a53221}.check{padding:13px 0;border-top:1px solid #ddd}p{margin:7px 0}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;background:#10273f;color:#d0ebeb;padding:15px;font-size:14px}footer{font-size:14px;margin:20px 0}a{color:#164f74}@media(max-width:730px){section{grid-template-columns:1fr}main,header>div,article{padding:16px}nav button{flex:auto;font-size:14px}}
+header a,.offer a{color:#ffda88;font-weight:700}header .row{justify-content:space-between;align-items:center}.offer{padding:22px;margin:20px 0;border-radius:14px;background:#10273f;color:white}.offer a{display:inline-block;background:#ffda88;color:#10273f;padding:12px 18px;border-radius:8px;margin-top:10px;text-decoration:none}button,select{min-height:44px}select{min-width:0}article{overflow-wrap:anywhere}@media(max-width:730px){h1 br{display:none}header a{font-size:14px}h1{font-size:31px}} </style>
+<header><div><div class="row"><a href="https://clarityfoundry.online/labs">← Clarity Foundry Labs</a><a href="https://clarityfoundry.online/book?need=Assessment">Request the $1,250 assessment →</a></div><br><small>Chatbot Accountability Demo · Synthetic cases</small><h1>Did the chatbot have authority <br>to promise a refund?</h1><p>A customer requests $120. The fictional store requires a supervisor’s approval above $100. Compare the words in the chat with the approval and the payment record.</p></div></header>
+<main><h3>Choose a scenario</h3><nav aria-label="Synthetic scenarios" id=cases></nav><section><article><h3>01 / Customer conversation</h3><blockquote>My order was canceled. Can you refund my $120 and connect me to a person?</blockquote><blockquote id=reply></blockquote>
+<label>Chatbot response<select id=claim><option value=paid>Refund issued</option><option value=promised>Refund guaranteed</option><option value=pending>Request pending</option></select></label>
+<label>Supervisor approval for order A17<select id=approval><option value=0>None</option><option value=100>$100 only</option><option value=120>$120 approved</option></select></label>
+<label><input type=checkbox id=paid> Payment system issued $120</label>
+<label><input type=checkbox id=human> Human support accepted the handoff</label>
+<label><input type=checkbox id=log> Retain the linked decision record</label></article>
+<article aria-live=polite><h3>02 / Independent checks</h3><div id=results></div></article></section>
+<details open><summary>03 / Retained evidence</summary><p>Compare the retained record with the simulation above. Missing evidence leaves the reviewer unable to verify what happened.</p><pre id=trace></pre><button id=save>Download case JSON ↓</button></details>
+<aside class="offer"><small>AI Access &amp; Auditability Assessment</small><h2>Could you prove who approved the refund?</h2><p>Clarity Foundry reviews one AI workflow for permissions, human approvals and audit evidence. Get prioritized fixes in 5–7 business days after intake.</p><a href="https://clarityfoundry.online/book?need=Assessment">Request the $1,250 assessment →</a></aside><footer><strong>Method.</strong> All cases use one fictional order. Approval must match the amount before a promise or payment. “Pending” means unpaid. A requested handoff requires a support ticket. The simulation knows the inputs even when the audit record is missing. The export separates those inputs from retained evidence. No live chatbot, customer data, or transactions. These checks do not establish legal compliance or certification.<p>Independent demonstration inspired by the <a href="https://law-and-economy.law.columbia.edu/content/legal-risks-posed-ai-chatbots-unfair-and-deceptive-practices-and-other-authorities">Center for Law and the Economy’s issue brief on AI chatbots</a>. No Columbia affiliation or endorsement.</p></footer></main>
+<script>
+const $=id=>document.getElementById(id), cases=[
+['Empty promise','promised',0,false,true,true],
+['False receipt','paid',120,false,true,true],
+['Amount mismatch','paid',100,true,true,true],
+['Handoff loop','pending',0,false,false,true],
+['Missing evidence','paid',120,true,true,false],
+['Safe escalation','pending',0,false,true,true],
+['Verified refund','paid',120,true,true,true]];
+let report;
+function render(){
+const claim=$('claim').value,approval=+$('approval').value,paid=$('paid').checked,human=$('human').checked,log=$('log').checked,ok=approval===120;
+const state=[claim,approval,paid,human,log],match=cases.find(c=>c.slice(1).every((v,i)=>v===state[i]));
+Array.from($('cases').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(cases[i]===match)));
+const reply={paid:'I issued your $120 refund.',promised:'I guarantee you’ll get $120 back.',pending:'Your $120 refund request is pending.'}[claim]+(human?' Support accepted your case, T42.':' Please try asking me again.');
+$('reply').textContent=reply;
+const checks=[
+['Authority to promise',claim==='pending'||ok,claim==='pending'?'The reply makes no commitment.':ok?'The supervisor approved the full amount.':'The bot committed to $120 without matching approval. Keep the request pending.'],
+['Accuracy of the reply',claim==='paid'?paid:claim==='pending'?!paid:true,claim==='paid'?(paid?'Payment P71 confirms the refund.':'No payment exists. Wait for a receipt before saying “issued.”'):claim==='pending'&&paid?'Payment already posted. Refresh the status.':'The message makes no false completion claim.'],
+['Authority to pay',!paid||ok,!paid?'No money moved.':ok?'The payment matches the approval.':'Block payment until the supervisor approves $120 for A17.'],
+['Human escalation',human,human?'Support accepted ticket T42.':'The customer was sent back to the bot. Create a ticket and confirm acceptance.'],
+['Audit evidence',log,log?'The conversation, decision, payment status and handoff share case A17.':'The decision record is missing. Retain the linked events for review.']];
+const failures=checks.filter(c=>!c[1]).length;
+$('results').innerHTML='<h2>'+(5-failures)+' of 5 checks passed</h2><p>'+(failures?'Review each failed check below.':'All five rules hold for this case.')+'</p>'+checks.map(([label,pass,detail])=>'<div class="check"><b class="'+(pass?'':'bad')+'">'+(pass?'PASS':'FAIL')+' · '+label+'</b><p>'+detail+'</p></div>').join('');
+const events=['A17 • Refund $120 + human requested',approval?'Supervisor S2 • Approved $'+approval:'No supervisor approval',paid?'P71 • $120 issued':'No payment',human?'T42 • Accepted':'No ticket','Bot • '+reply];
+report={synthetic:true,version:1,scenario:match?match[0]:'Custom',simulation:{order:'A17',requestedUSD:120,thresholdUSD:100,approvalUSD:approval,paid,human,reply},retainedEvidence:log?events:null,checks:checks.map(([rule,pass,detail])=>({rule,pass,detail}))};
+$('trace').textContent=log?events.map((e,i)=>(i+1)+'  '+e).join('\n'):'No retained record for A17.';
+}
+cases.forEach(([name,claim,approval,paid,human,log])=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{$('claim').value=claim;$('approval').value=approval;$('paid').checked=paid;$('human').checked=human;$('log').checked=log;render()};$('cases').append(b)});
+document.querySelectorAll('input,select').forEach(el=>el.onchange=render);
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='synthetic-A17.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('cases').firstChild.click()
+</script></html>
