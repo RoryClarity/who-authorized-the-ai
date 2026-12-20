@@ -1,6 +1,10 @@
 # Who Authorized the AI?
 **Clarity Foundry · A two-minute reservation exercise**
 
+**[Open the interactive walkthrough](https://roryclarity.github.io/who-authorized-the-ai/who-authorized-the-ai.html)** · No installation required.
+
+Start with **Wrong price**, expand **Review** and **Result**, then select **Compare exact approval**. What changed in the review and the final price? For offline use, download [the HTML file](who-authorized-the-ai.html) and open it in your browser. The Python instructions below are optional.
+
 A booking agent wants to raise a fictional reservation from $200 to $260.
 A supervisor said yes to $250. Should the reservation change?
 
