@@ -6,6 +6,12 @@ Compare a $260 request approved only for $250 with a review approving the full $
 
 A small, runnable Python demonstration of approval boundaries and audit evidence for AI-agent workflows.
 
+## [Explore the 96-case Booking Lab](https://roryclarity.github.io/who-authorized-the-ai/Clarity-Foundry-Booking-Lab.html)
+
+Compare [the $225 boundary](https://roryclarity.github.io/who-authorized-the-ai/Clarity-Foundry-Booking-Lab.html#CF-003) with [one cent over](https://roryclarity.github.io/who-authorized-the-ai/Clarity-Foundry-Booking-Lab.html#CF-004). Every cell opens its synthetic event trail. Across six prices, eight review conditions and two booking scopes, the simulator applied 9 requests and blocked 87. All 96 matched the specified outcomes. These selected cases are separate from the original eight below and do not estimate production reliability.
+
+**[Download the evidence pack](https://roryclarity.github.io/who-authorized-the-ai/Clarity-Foundry-Evidence.zip)** · Extract the ZIP and run `python3 check.py` in a working copy with Python 3.10+. Compare the counts with `run.txt`. The pack includes the simulator snapshot, checks, CSV and 372 synthetic events.
+
 ## The scenario
 
 An AI booking agent is allowed to manage a reservation, but a price increase from **$200 to $260** crosses a human-approval threshold. The agent may request approval; it may not approve its own request. Approval is bound to the exact booking, amount, and action.
