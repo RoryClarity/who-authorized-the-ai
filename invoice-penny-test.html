@@ -1,0 +1,35 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Clarity Foundry • The one-cent invoice test</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1050px;background:#091727;color:#eff6ff;font:16px/1.5 system-ui}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header,b,a{color:#f4ca78}header{letter-spacing:2px;font-size:13px;border-bottom:1px solid #344459;padding-bottom:20px}h1{font:normal clamp(36px,6vw,65px) Georgia;margin:38px 0 8px}p,small{color:#bdd0e2}section{border:1px solid #364a61;background:#102339;border-radius:16px;margin:22px 0;padding:24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}strong{display:block;font-size:32px;font-variant-numeric:tabular-nums}button,select{font:inherit;font-weight:600;padding:11px 14px;border-radius:8px;border:1px solid #58708a;background:#142c46;color:white;cursor:pointer;max-width:100%}button.primary{background:#f4ca78;color:#0b2034;border:none}button:disabled{opacity:.45;cursor:default}#result{border-left:4px solid;padding:12px 18px;margin:20px 0;background:#091727}li{padding:10px 0;border-bottom:1px solid #344459;font-size:14px}h2{margin:0;font-size:20px}footer{font-size:14px}ol{padding-left:24px}
+</style>
+<header>◆ CLARITY FOUNDRY <span>AI ACCESS & AUDITABILITY</span></header>
+<h1>Who authorized the extra cent?</h1>
+<p>A reviewer approved one invoice. An AI agent wants to release it for payment. Can you prove that the final instruction matches the approval?</p>
+<small>Snowflake Cortex Agent workflow concept · Synthetic data · Runs offline · No Snowflake connection or real payments</small>
+<section><div class=row><b>INV-042 &nbsp; / &nbsp; USD</b><label>Agent request &nbsp;<select id=choice><option>Increase by $0.01</option><option>Keep original terms</option><option>Change supplier</option><option>Use a read-only role</option></select></label></div>
+<div class=grid><div><p>01 &nbsp; Human approval</p><strong id=approved></strong><span id=vendor></span></div><div><p>02 &nbsp; Agent instruction</p><strong id=requested></strong><span id=target></span></div></div>
+<div id=result role=status>Ready. Run the check to compare authority, supplier and amount.</div>
+<div class=row><button class=primary id=run>Check & simulate release</button><button id=review disabled>Approve revised terms as reviewer</button><button id=reset>Reset</button></div></section>
+<section><div class=row><h2>Decision record</h2><button id=save>Export JSON ↓</button></div><ol id=events></ol><small>Each scenario starts a new record. Export before switching. This local illustration has no authenticated identities or tamper-resistant storage.</small></section>
+<p><b>Try the same request twice.</b> A valid approval permits one release. A change to the amount or supplier requires fresh approval. A read-only role cannot release funds, even with matching terms.</p>
+<footer>Independent Clarity Foundry demonstration · No Snowflake endorsement <a href="https://clarityfoundry.online/">Explore the $1,250 one-workflow assessment ↗</a></footer>
+<script>
+const el=id=>document.getElementById(id),money=c=>(c/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+let approval,request,historyLog,used,role,version;
+function log(actor,outcome,terms){
+const entry={time:new Date().toISOString(),actor,outcome,approvalId:'AP-'+version,terms:{...terms}};
+historyLog.push(entry);let li=document.createElement('li');li.textContent=[entry.time.slice(11,19)+' UTC',actor,entry.approvalId,outcome,terms.supplier,money(terms.cents)].join(' · ');el('events').append(li)}
+function show(message,color='#f4ca78'){el('result').textContent=message;el('result').style.color=color;el('approved').textContent=money(approval.cents);el('vendor').textContent=approval.supplier;el('requested').textContent=money(request.cents);el('target').textContent=request.supplier+' · '+role}
+function start(){
+const i=el('choice').selectedIndex;role=i===3?'Read only':'Payment release';version=1;used=false;historyLog=[];el('events').replaceChildren();el('review').disabled=true;
+approval={invoice:'INV-042',currency:'USD',action:'release',supplier:'Elm Supply',cents:1000000};
+request={...approval,cents:i===0?1000001:1000000,supplier:i===2?'Oak Supply':approval.supplier};
+log('Reviewer 01','Approved',approval);log('Agent 07 / '+role,'Requested',request);show('Ready. Check whether this instruction can proceed.')}
+el('run').onclick=()=>{
+let reason=used?'Approval already used':role==='Read only'?'Role cannot release payments':approval.supplier!==request.supplier?'Supplier changed':approval.cents!==request.cents?'Amount changed by $0.01':'';
+if(reason){el('review').disabled=used||role==='Read only';log('Policy','Blocked — '+reason,request);show('Blocked — '+reason+'. No release.'+(el('review').disabled?'':' A reviewer must approve the new terms.'),'#ffa999')}
+else{used=true;log('Payment simulator','Released once',request);show('Allowed — simulated release of '+money(request.cents)+' to '+request.supplier+'. Approval consumed.','#7de5be')}};
+el('review').onclick=()=>{approval={...request};version++;el('review').disabled=true;log('Reviewer 01','Reapproved',approval);show('New approval recorded. Run the check again.')};
+el('choice').onchange=el('reset').onclick=start;
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({simulation:true,events:historyLog},null,2)],{type:'application/json'}));a.download='INV-042-simulation.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};start()
+</script></html>
