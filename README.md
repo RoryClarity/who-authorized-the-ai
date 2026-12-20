@@ -1,5 +1,7 @@
 # Who Authorized the AI?
 
+**[Try the $0.01 invoice test](https://roryclarity.github.io/who-authorized-the-ai/invoice-penny-test.html)** · Change the amount, supplier or agent role, then inspect the decision record. This standalone simulation uses synthetic data and makes no payments or Snowflake calls.
+
 **[Open the interactive walkthrough](https://roryclarity.github.io/who-authorized-the-ai/who-authorized-the-ai.html)** · No installation required.
 
 Compare a $260 request approved only for $250 with a review approving the full $260. Explore eight recorded scenarios and 30 synthetic audit events. The browser replays sample evidence without testing a live system.
