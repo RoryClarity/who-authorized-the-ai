@@ -54,6 +54,21 @@ The demo prints a JSON summary and writes no personal or customer data. A sample
 
 The demo's sample booking changes from $200 to $260, so the $60 increase requires an explicit human approval.
 
+## Booking replay with version tracking
+
+**Can an unused approval still change the booking after the price returns to $200?** The [replay demo](booking_replay.py) keeps one reservation across six attempts. The price goes from $200 at version 0 to $260 at version 1 and back to $200 at version 2. The original approval covers version 0, so the last attempt to raise the price to $310 fails with `stale_version`.
+
+Compare attempts 4 and 6 in the [23 synthetic audit events](sample_replay_audit.jsonl). Both present the same request and approval. Attempt 4 fails because the price differs. Attempt 6 fails because the version differs. The demo also blocks a duplicate transaction and reuse of a spent approval.
+
+Run from the repository root with Python 3.10+ and SQLite 3.25+.
+
+```bash
+python3 booking_replay.py
+python3 -m unittest discover -s tests -p 'test_booking_replay.py' -v
+```
+
+A fresh run applies two changes and finishes at **$200, version 2**. See the [replay guide](REPLAY.md) for saving state across runs and exporting the audit trail. The [replay tests](tests/test_booking_replay.py) cover one local SQLite database. These results are separate from the original eight scenarios and the 96-case Booking Lab.
+
 ## Important design boundary
 
 An approval is not a general permission slip. It authorizes only the specific booking change represented by the booking ID and proposed amount. A production system should additionally enforce identity and authorization server-side, use tamper-evident centralized logging, protect secrets, handle concurrency and replay, and independently verify the approver's authority.
