@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking replay · Who Authorized the AI? · Clarity Foundry</title>
+<meta name="description" content="Step through six booking attempts. Compare the price and version behind each decision and inspect the 23 synthetic audit events.">
+<style>
+:root {
+  --ink:#112942; --muted:#53677a; --border:#dbe2e6; --navy:#0b2139; --gold:#f6c66e;
+  --green:#096952; --mint:#e1f5ed; --red:#a13729; --rose:#fcece8;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Times New Roman",serif;
+}
+* {box-sizing:border-box}
+body {margin:0;background:#f4f6f7;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased}
+h1,h2,h3,p,dl,dd {margin:0}
+a {color:inherit;text-underline-offset:3px}
+a:hover {text-decoration:underline}
+button,summary {cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button {border:0;background:none;display:inline-flex;align-items:center;justify-content:center;padding:0;gap:8px}
+button:disabled {cursor:default;opacity:.36}
+:focus-visible {outline:3px solid #bd7a10;outline-offset:4px;border-radius:6px}
+header :focus-visible {outline-color:var(--gold)}
+.icon {height:18px;width:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap {width:min(1136px,92%);margin:auto}
+.row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header {background:linear-gradient(108deg,#0a2037 38%,#123653);color:white;overflow:hidden}
+.top {min-height:71px;border-bottom:1px solid #ffffff25;position:relative;z-index:1}
+.brand {display:flex;align-items:center;gap:10px;color:#fffdf7;text-decoration:none;font:600 22px/1.1 var(--serif);letter-spacing:-.5px}
+.brand svg {width:30px;height:34px;color:var(--gold)}
+.top nav {display:flex;align-items:center;gap:26px}
+.source,#download {color:#e4edf4;display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:14px;font-weight:550}
+.source:hover {color:white;text-decoration:underline}
+#download {padding:9px 15px;border:1px solid #90a7b9;border-radius:9px;min-height:42px;color:white}
+#download:hover {background:#ffffff14;border-color:white}
+.hero {position:relative;padding:26px 0 69px}
+.hero h1 {font:normal clamp(48px,4.7vw,70px)/1.1 var(--serif);letter-spacing:-.045em;position:relative}
+.hero h1 em {color:var(--gold);font-weight:normal}
+.hero p {font-size:16px;color:#d6e3ed;max-width:630px;position:relative;margin-top:10px;line-height:1.55}
+.heroArt {position:absolute;width:540px;height:264px;right:-48px;top:0;pointer-events:none}
+.surface {background:white;border:1px solid var(--border);border-radius:17px;box-shadow:0 3px 6px #142b4004,0 7px 22px #142b4004;min-width:0}
+.player {display:flex;align-items:center;padding:21px 22px;margin-top:-38px;position:relative;box-shadow:0 5px 18px #142b400b}
+.controls {display:flex;align-items:center;gap:4px;padding-right:22px;border-right:1px solid var(--border)}
+.controls button {min-height:42px;min-width:36px;border-radius:9px}
+.controls button:hover:not(:disabled):not(#play) {background:#eef2f5}
+.controls .icon {width:21px;height:21px}
+#play {background:var(--ink);color:white;font-size:14px;font-weight:600;padding:0 16px;min-width:96px;margin:0 4px}
+#play:hover {background:#214562}
+#play .icon {height:15px;width:15px;fill:currentColor;stroke-width:1}
+#restart {color:var(--muted);margin-left:2px}
+#restart .icon {width:18px}
+#steps {display:grid;grid-template-columns:repeat(6,1fr);position:relative;flex:1;margin-left:14px;isolation:isolate}
+#steps:before,#progress {content:"";height:2px;position:absolute;top:16px;left:8.3333%;right:8.3333%;background:#dde4e9;z-index:-1}
+#progress {right:auto;background:#c8973b;transition:width .28s ease-out}
+[data-attempt] {flex-flow:column;gap:6px;color:var(--muted);min-width:0;line-height:1.35;font-size:13px;font-weight:550}
+[data-attempt] .node {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:white;border:1.5px solid #cad5dd;font:600 14px var(--mono);box-shadow:0 0 0 5px white}
+[data-attempt].past .node {background:#f9f1df;border-color:#e9d5aa;color:#78500e}
+[data-attempt]:hover .node {border-color:#b0791b;color:var(--ink)}
+[data-attempt][aria-current] {font-weight:700;color:var(--ink)}
+[data-attempt][aria-current] .node {background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px #fff3d9}
+.cards {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.card {padding:26px 28px}
+.eyebrow {font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.115em;color:var(--muted)}
+.attempt-label {display:flex;align-items:center;gap:12px}
+.attempt-label .code {font:500 12px var(--mono);color:var(--muted);padding-left:12px;border-left:1px solid #c7cfd6}
+#decision {display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--green);background:var(--mint);padding:5px 11px;border-radius:20px;white-space:nowrap}
+#decision.no {color:var(--red);background:var(--rose)}
+#decision .icon {width:15px;height:15px;stroke-width:2.5}
+h2 {font:normal 32px/1.15 var(--serif);letter-spacing:-.7px}
+#headline {margin:12px 0 8px}
+#explanation {color:#43586d;line-height:1.52;min-height:3.04em}
+.transition {display:grid;grid-template-columns:1fr 48px 1fr;align-items:center;background:#f4f7fa;border:1px solid #e3ebf1;border-radius:12px;padding:19px 6px;margin:21px 0 18px;text-align:center}
+.amount-label {font-weight:650;color:#567085;font-size:12px;text-transform:uppercase;letter-spacing:.105em}
+.amount {font:550 41px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:-1.7px;font-variant-numeric:tabular-nums;display:block;margin:3px 0 7px}
+.version {display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:550;color:var(--muted)}
+.version b {font:600 13px/1.4 var(--mono);padding:1px 7px;border-radius:5px;background:#e1e8ef;color:#344a62}
+#version {color:#78500e;background:#ffe9bc}
+#version.same {color:#344a62;background:#e1e8ef}
+.bridge {color:#77899c;display:grid;justify-items:center;gap:6px}
+.bridge .icon {width:35px;height:32px;stroke-width:1.4}
+#delta {color:var(--green);font:600 13px var(--mono);white-space:nowrap}
+#delta.same {color:var(--muted)}
+.fact {display:flex;justify-content:space-between;align-items:baseline;gap:15px;padding:8px 0;font-size:14px}
+.fact+.fact {border-top:1px solid #ebeff2}
+.fact:last-child {padding-bottom:0}
+.fact dt {flex:none;color:var(--muted)}
+.fact dd {font-weight:550;text-align:right}
+.fact code {font:13px var(--mono);overflow-wrap:anywhere}
+.audit {padding-bottom:18px}
+.audit-head {margin-bottom:4px}
+.audit-head h2 {font-size:28px}
+.subtle {color:var(--muted);font-size:13.5px}
+.text-btn {font-size:13px;color:#234f75;font-weight:600;min-height:32px;white-space:nowrap}
+.text-btn:hover {text-decoration:underline}
+#events {margin-top:15px}
+details {position:relative;padding-left:49px}
+details:not(:last-child):before {content:"";position:absolute;left:16.5px;top:44px;bottom:-17px;width:1px;background:#d8e2eb}
+summary {list-style:none;display:flex;align-items:center;gap:10px;padding:14px 0;min-height:72px}
+summary::-webkit-details-marker {display:none}
+details+details summary {border-top:1px solid #e5eaee}
+.event-icon {display:grid;place-items:center;position:absolute;background:#edf3f8;color:#375770;width:34px;height:34px;top:17px;left:0;border-radius:50%;box-shadow:0 0 0 4px white}
+.green {color:var(--green);background:var(--mint)}
+.red {color:var(--red);background:var(--rose)}
+.event-name {font-size:14.5px;font-weight:650;display:block}
+.event-info {display:block;font-size:13px;margin-top:3px;color:var(--muted);overflow-wrap:anywhere}
+.event-body {min-width:0;flex:1}
+.chevron {color:#5b6f81;width:17px}
+details[open] summary .chevron {transform:rotate(180deg)}
+summary:hover .event-name {color:#21618f;text-decoration:underline;text-underline-offset:3px}
+pre {font:12px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0 0 16px;padding:15px;background:var(--navy);color:#edf4fa;border-radius:10px}
+.audit-bottom {border-top:1px solid var(--border);margin-top:5px;padding-top:12px;font-size:13px;color:var(--muted)}
+.audit-bottom a,.compare button {font-weight:600;color:#214c73;text-decoration:none;display:inline-flex;gap:5px;align-items:center}
+.audit-bottom a:hover,.compare button:hover {text-decoration:underline}
+.audit-bottom .icon {height:15px;width:15px}
+.compare {display:flex;gap:18px;align-items:center;padding:22px 27px;margin:20px 0;background:#fffbf1;border:1px solid #eadfca;border-radius:15px}
+.compare h2 {font:650 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:0;margin-bottom:4px}
+.compare p {font-size:14px;color:#4c5a68}
+.compare>.icon {height:30px;width:30px;color:#91661f;stroke-width:1.5}
+.compare .actions {display:flex;align-items:center;margin-left:auto;gap:12px;flex:none}
+.compare button {padding:10px 13px;border-radius:8px;background:#fff;border:1px solid #dccda9;font-size:13px}
+.compare button:hover {text-decoration:none;background:#fbebc8}
+.compare button:disabled {opacity:1;color:#75510f;background:#ffeabf}
+footer {padding:4px 0 29px;font-size:13px;color:var(--muted)}
+footer a {text-decoration:none;font-weight:600}
+footer .row {gap:22px}
+@media (max-width:1070px) {
+ .heroArt {right:-112px;width:500px}
+ .hero p {max-width:59%}
+ .player {padding-inline:14px}
+ .controls {padding-right:12px;gap:0}
+ #steps {margin-left:9px}
+ [data-attempt] {font-size:12px}
+ .card {padding:22px}
+ .cards {gap:15px}
+}
+@media (max-width:930px) {
+ .heroArt {right:-155px}
+ .hero p {max-width:64%}
+ .player {flex-direction:column-reverse;padding:18px 14px 12px;gap:13px}
+ #steps {width:100%;margin:0}
+ .controls {padding:0;border:0;gap:6px}
+ .cards {grid-template-columns:1fr 1fr}
+ .card {padding:20px}
+ .fact {font-size:13px}
+ .amount {font-size:36px}
+ h2 {font-size:28px}
+ .compare {padding:18px;flex-wrap:wrap}
+ .compare>div:not(.actions) {flex:1}
+ .compare .actions {flex-basis:100%;padding-left:48px}
+}
+@media (max-width:760px) {
+ .wrap {width:92%;max-width:610px}
+ .top {min-height:62px}
+ .top nav {gap:16px}
+ .brand {font-size:19px;gap:7px}
+ .brand svg {width:25px}
+ .hero {padding:20px 0 54px}
+ .heroArt {right:-190px;width:450px;opacity:.5;top:-35px}
+ .hero h1 {font-size:44px}
+ .hero p {font-size:15px;max-width:78%;text-shadow:0 1px 3px var(--navy)}
+ .player {margin-top:-29px}
+ .cards {grid-template-columns:1fr;gap:14px;margin-top:14px}
+ .controls button {min-width:44px}
+ .card {padding:22px}
+ #explanation {min-height:0}
+ .source span {display:none}
+ .source {min-width:32px;min-height:40px;justify-content:center}
+ #download {font-size:13px;padding:8px 11px}
+ footer.row {align-items:flex-start;flex-direction:column}
+ [data-attempt] .caption {display:none}
+ .compare {margin:14px 0 20px;gap:12px}
+ .compare .actions {padding-left:0}
+}
+@media (max-width:520px) {
+ .wrap {width:calc(100% - 30px)}
+ .heroArt {right:-19px;width:197px;height:96px;top:6px;opacity:.84;mask-image:linear-gradient(90deg,transparent 12%,black 52%),linear-gradient(black 60%,transparent 80%);mask-composite:intersect}
+ .hero h1 {font-size:39px}
+ .hero p {max-width:none;font-size:14px;padding-right:5px}
+ .brand {font-size:18px;letter-spacing:-.4px}
+ .top nav {gap:5px}
+ #download {min-height:39px;padding:7px 10px}
+ #download span {display:none}
+ .card {padding:18px}
+ .player {padding:12px 6px 8px;gap:6px}
+ [data-attempt] {min-height:44px}
+ #steps:before,#progress {top:21px}
+ .transition {padding:14px 3px;margin:16px 0 12px}
+ .amount {font-size:33px}
+ .amount-label {font-size:10.5px}
+ .bridge .icon {height:25px}
+ .version,.version b,#delta {font-size:12px}
+ .attempt-label {gap:7px}
+ .attempt-label .code {padding-left:7px;font-size:11px}
+ .eyebrow {font-size:10px}
+ #decision {font-size:12px;padding:5px 9px}
+ .fact {gap:6px}
+ .fact code {font-size:12px}
+ .fact dd {font-size:12.5px}
+ h2,.audit-head h2 {font-size:26px}
+ #explanation {font-size:14px}
+ details {padding-left:40px}
+ pre {margin-left:-40px;position:relative}
+ .event-icon {width:30px;height:30px}
+ details:not(:last-child):before {left:14.5px}
+ .event-info {font-size:12.5px}
+ .compare .actions button {flex:1;padding:10px 5px}
+ .compare>.icon {width:23px;height:23px}
+ .compare {padding:16px}
+ .audit-bottom {font-size:12px}
+}
+@media (max-width:370px) {
+ .card {padding:15px}
+ .hero h1 {font-size:34px}
+ .heroArt {right:-18px;width:160px;height:80px;top:12px}
+ .amount {font-size:29px}
+ .version {gap:3px}
+ .attempt-label .code {display:none}
+ .compare .actions {gap:6px}
+ .audit-bottom {align-items:flex-start;flex-direction:column;gap:5px}
+}
+@media (prefers-reduced-motion:reduce) {
+ #progress {transition:none}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 3.5Q5 2 7 3l14 8q1.6 1 0 2L7 21q-2 1-2-.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M5 3h4v18H5zM15 3h4v18h-4z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3.6 9a9 9 0 1 1 .6 8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-denied" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M2 12h20m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-request" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 20v-1a7 6 0 0 1 10-5M14 17l2.5 2.5L22 13"/></symbol>
+  <symbol id="i-policy" viewBox="0 0 24 24"><path d="M12 2c3 2 5 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3Z"/><path d="M9 12l2 2 4-5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13a8 3.5 0 0 0 16 0v-13M4 12a8 3.5 0 0 0 16 0"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M5 3v18M19 3v18M12 7h7m-7 10H5"/><circle cx="5" cy="7" r="3" fill="#fffbf1"/><circle cx="19" cy="17" r="3" fill="#fffbf1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+ </defs>
+</svg>
+<header>
+ <div class="wrap">
+  <div class="top row">
+   <a href="https://clarityfoundry.online/labs" class="brand">
+    <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 2 37 11V31L20 42 3 31V11Z"/><rect x="12" y="19" width="16" height="12" rx="2"/><path d="M15 19v-4a5 5 0 0 1 10 0v4M20 23v4"/></svg>
+    Clarity Foundry
+   </a>
+   <nav aria-label="Resources">
+    <a class="source" href="https://github.com/RoryClarity/who-authorized-the-ai/blob/main/booking_replay.py" aria-label="View Python source on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span>View source</span></a>
+    <button id="download" aria-label="Download all 23 audit events as JSONL" title="Download all 23 events · JSONL"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download<span>audit</span></button>
+   </nav>
+  </div>
+  <div class="hero">
+   <svg viewBox="0 0 540 264" class="heroArt" fill="none" aria-hidden="true">
+    <defs>
+     <radialGradient id="glow" cx=".38" cy=".24" r=".64"><stop stop-color="#4d829f" stop-opacity=".28"/><stop offset=".92" stop-color="#25719d" stop-opacity="0"/></radialGradient>
+     <pattern id="sky" x="3" y="9" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#7ca5bc" opacity=".24"/></pattern>
+     <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="white"/></linearGradient>
+     <mask id="soft"><path d="M0 0h540v264H0z" fill="url(#fade)"/></mask>
+     <clipPath id="orb"><circle r="177"/></clipPath>
+    </defs>
+    <g mask="url(#soft)">
+     <path fill="url(#sky)" d="M0 0h540v264H0z"/>
+     <g transform="translate(328 205) rotate(-21)" stroke="#80b5cc" stroke-width=".8">
+      <circle r="177" fill="url(#glow)" stroke-opacity=".43"/>
+      <g opacity=".29" clip-path="url(#orb)">
+       <ellipse rx="174" ry="177"/><ellipse rx="161" ry="177"/><ellipse rx="134" ry="177"/><ellipse rx="96" ry="177"/><ellipse rx="50" ry="177"/><path d="M0 -177V177"/>
+       <path d="M-178 0Q0 73 178 0M-175-41Q0 25 175-41M-161-80Q0 -22 161-80M-139-114Q0-65 139-114M-108-142Q0-108 108-142M-78-162Q0-144 78-162M-174 42Q0 119 174 42"/>
+      </g>
+     </g>
+     <g stroke="#92bdd0" opacity=".44" stroke-width="1.2">
+      <path d="M105 68h10m-5-5v10m314-47h10m-5-5v10m12 105h10m-5-5v10m-155-5h8m-4-4v8M498 75h8m-4-4v8"/>
+     </g>
+     <path d="M65 143C153 158 257 10 381 70" stroke="#f4c878" stroke-width="2" stroke-dasharray="6 6"/>
+     <circle cx="65" cy="143" r="10" fill="#f9c969" fill-opacity=".14" stroke="#f5c671" stroke-opacity=".6"/><circle cx="65" cy="143" r="4.5" fill="#ffda8e"/>
+     <g transform="translate(402 80) rotate(24)" fill="#ffcf76">
+      <path d="M-27-2l10-1-5-10h5l10 9L4-5l-11-26h6L16-6l12 1Q40-3 40 0T28 5L16 6-1 31h-6L4 5-7 4-17 13h-5l5-10-10-1z"/>
+     </g>
+    </g>
+   </svg>
+   <h1>Booking <em>replay</em></h1>
+   <p>Follow one booking through six attempts. See why an old approval can fail even when the price returns to $200.</p>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+ <noscript>Enable JavaScript for playback or <a href="https://github.com/RoryClarity/who-authorized-the-ai/blob/main/REPLAY.md">read the six recorded decisions</a>.</noscript>
+ <section class="player surface" aria-label="Attempt navigation">
+  <div class="controls">
+   <button id="prev" aria-label="Previous attempt" title="Previous attempt (left arrow)"><svg class="icon"><use href="#i-prev"/></svg></button>
+   <button id="play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
+   <button id="next" aria-label="Next attempt" title="Next attempt (right arrow)"><svg class="icon"><use href="#i-next"/></svg></button>
+   <button id="restart" aria-label="Return to first attempt" title="Return to first attempt"><svg class="icon"><use href="#i-restart"/></svg></button>
+  </div>
+  <div id="steps" role="group" aria-label="Jump to attempt"><div id="progress"></div></div>
+ </section>
+ <span class="sr" aria-live="polite" aria-atomic="true" id="announce"></span>
+ <div class="cards">
+  <section class="card surface" aria-labelledby="headline">
+   <div class="row">
+    <div class="attempt-label"><span id="counter" class="eyebrow"></span><span class="code">DEMO-101</span></div>
+    <span id="decision"></span>
+   </div>
+   <h2 id="headline"></h2>
+   <p id="explanation"></p>
+   <div class="transition">
+    <div><div class="amount-label">Before</div><span class="amount" id="before"></span><span class="version">Version <b id="previousVersion"></b></span></div>
+    <div class="bridge"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span id="delta"></span></div>
+    <div><div class="amount-label">After</div><span class="amount" id="price"></span><span class="version">Version <b id="version"></b></span></div>
+   </div>
+   <dl>
+    <div class="fact"><dt>Request</dt><dd id="request"></dd></div>
+    <div class="fact"><dt>Approval</dt><dd id="review"></dd></div>
+    <div class="fact"><dt>Policy reason</dt><dd><code id="reason"></code></dd></div>
+   </dl>
+  </section>
+  <section class="card surface audit" aria-labelledby="audit-title">
+   <div class="row audit-head"><h2 id="audit-title">Audit trail</h2><button class="text-btn" id="expand">Expand all</button></div>
+   <p class="subtle" id="count"></p>
+   <div id="events"></div>
+   <div class="row audit-bottom">
+    <span>Amounts in JSON use cents.</span>
+    <a href="https://github.com/RoryClarity/who-authorized-the-ai/blob/main/sample_replay_audit.jsonl">All 23 events<svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a>
+   </div>
+  </section>
+ </div>
+ <aside class="compare" aria-labelledby="compare-title">
+  <svg class="icon" aria-hidden="true"><use href="#i-compare"/></svg>
+  <div><h2 id="compare-title">Why did approval A2 fail twice?</h2>
+   <p>In attempt 4 the price differs. In attempt 6 the price matches, but the version has changed.</p></div>
+  <div class="actions"><button id="compare4">Attempt 4<svg class="icon"><use href="#i-link"/></svg></button><button id="compare6">Attempt 6<svg class="icon"><use href="#i-link"/></svg></button></div>
+ </aside>
+ <footer class="row">
+  <span>Recorded simulation with synthetic data. No live bookings.</span>
+  <nav class="row" aria-label="Learn more"><a href="https://github.com/RoryClarity/who-authorized-the-ai/blob/main/REPLAY.md">Replay guide</a><a href="Clarity-Foundry-Booking-Lab.html">96-case Booking Lab</a></nav>
+ </footer>
+</main>
+<!-- Verbatim snapshot from sample_replay_audit.jsonl. Keep its final newline for the download. -->
+<script id="recording" type="application/x-ndjson">{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.757769+00:00", "terms": {"transaction": "T1", "proposed_cents": 26000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "attempt_id": 1}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 2, "event": "review_submitted", "actor": "supervisor-01", "utc": "2026-12-23T19:58:48.757797+00:00", "terms": {"transaction": "T1", "proposed_cents": 26000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "approved": true, "attempt_id": 1}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 3, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.758689+00:00", "decision": "ALLOWED", "reason": "exact_human_approval", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 20000, "current_version": 0, "prior_execution_attempt": null, "prior_approval_use_attempt": null, "requested_version": 0, "review_version": 0, "attempt_id": 1}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 4, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.758731+00:00", "booking": "DEMO-101", "before_cents": 20000, "after_cents": 26000, "applied": true, "before_version": 0, "after_version": 1, "approval_consumed_now": true, "attempt_id": 1}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.758878+00:00", "terms": {"transaction": "T1", "proposed_cents": 26000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "attempt_id": 2}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 2, "event": "review_submitted", "actor": "supervisor-01", "utc": "2026-12-23T19:58:48.758992+00:00", "terms": {"transaction": "T1", "proposed_cents": 26000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "approved": true, "attempt_id": 2}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 3, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.759092+00:00", "decision": "DENIED", "reason": "duplicate_transaction", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 26000, "current_version": 1, "prior_execution_attempt": 1, "prior_approval_use_attempt": 1, "requested_version": 0, "review_version": 0, "attempt_id": 2}
+{"synthetic": true, "transaction": "T1", "approval_id": "A1", "sequence": 4, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.759106+00:00", "booking": "DEMO-101", "before_cents": 26000, "after_cents": 26000, "applied": false, "before_version": 1, "after_version": 1, "approval_consumed_now": false, "attempt_id": 2}
+{"synthetic": true, "transaction": "T2", "approval_id": "A1", "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.759119+00:00", "terms": {"transaction": "T2", "proposed_cents": 32000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 26000, "booking_version": 1}, "attempt_id": 3}
+{"synthetic": true, "transaction": "T2", "approval_id": "A1", "sequence": 2, "event": "review_submitted", "actor": "supervisor-01", "utc": "2026-12-23T19:58:48.759124+00:00", "terms": {"transaction": "T1", "proposed_cents": 26000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "approved": true, "attempt_id": 3}
+{"synthetic": true, "transaction": "T2", "approval_id": "A1", "sequence": 3, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.759158+00:00", "decision": "DENIED", "reason": "approval_already_used", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 26000, "current_version": 1, "prior_execution_attempt": null, "prior_approval_use_attempt": 1, "requested_version": 1, "review_version": 0, "attempt_id": 3}
+{"synthetic": true, "transaction": "T2", "approval_id": "A1", "sequence": 4, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.759168+00:00", "booking": "DEMO-101", "before_cents": 26000, "after_cents": 26000, "applied": false, "before_version": 1, "after_version": 1, "approval_consumed_now": false, "attempt_id": 3}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.759195+00:00", "terms": {"transaction": "T3", "proposed_cents": 31000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "attempt_id": 4}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 2, "event": "review_submitted", "actor": "supervisor-01", "utc": "2026-12-23T19:58:48.759202+00:00", "terms": {"transaction": "T3", "proposed_cents": 31000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "approved": true, "attempt_id": 4}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 3, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.759464+00:00", "decision": "DENIED", "reason": "stale_price", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 26000, "current_version": 1, "prior_execution_attempt": null, "prior_approval_use_attempt": null, "requested_version": 0, "review_version": 0, "attempt_id": 4}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 4, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.759481+00:00", "booking": "DEMO-101", "before_cents": 26000, "after_cents": 26000, "applied": false, "before_version": 1, "after_version": 1, "approval_consumed_now": false, "attempt_id": 4}
+{"synthetic": true, "transaction": "T4", "approval_id": null, "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.759518+00:00", "terms": {"transaction": "T4", "proposed_cents": 20000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 26000, "booking_version": 1}, "attempt_id": 5}
+{"synthetic": true, "transaction": "T4", "approval_id": null, "sequence": 2, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.759547+00:00", "decision": "ALLOWED", "reason": "within_limit", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 26000, "current_version": 1, "prior_execution_attempt": null, "prior_approval_use_attempt": null, "requested_version": 1, "review_version": null, "attempt_id": 5}
+{"synthetic": true, "transaction": "T4", "approval_id": null, "sequence": 3, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.759559+00:00", "booking": "DEMO-101", "before_cents": 26000, "after_cents": 20000, "applied": true, "before_version": 1, "after_version": 2, "approval_consumed_now": false, "attempt_id": 5}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 1, "event": "request", "actor": "agent-01", "utc": "2026-12-23T19:58:48.759569+00:00", "terms": {"transaction": "T3", "proposed_cents": 31000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "attempt_id": 6}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 2, "event": "review_submitted", "actor": "supervisor-01", "utc": "2026-12-23T19:58:48.759573+00:00", "terms": {"transaction": "T3", "proposed_cents": 31000, "booking": "DEMO-101", "action": "change_price", "requester": "agent-01", "original_cents": 20000, "booking_version": 0}, "approved": true, "attempt_id": 6}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 3, "event": "decision", "actor": "policy", "utc": "2026-12-23T19:58:48.759592+00:00", "decision": "DENIED", "reason": "stale_version", "limit_cents": 2500, "policy": "booking-usd-v2-replay", "current_cents": 20000, "current_version": 2, "prior_execution_attempt": null, "prior_approval_use_attempt": null, "requested_version": 0, "review_version": 0, "attempt_id": 6}
+{"synthetic": true, "transaction": "T3", "approval_id": "A2", "sequence": 4, "event": "result", "actor": "reservation-simulator", "utc": "2026-12-23T19:58:48.759600+00:00", "booking": "DEMO-101", "before_cents": 20000, "after_cents": 20000, "applied": false, "before_version": 2, "after_version": 2, "approval_consumed_now": false, "attempt_id": 6}
+</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const source = el("recording").textContent;
+const rows = source.trim().split("\n").map(line => JSON.parse(line));
+const attempts = [...new Set(rows.map(r => r.attempt_id))].map(id => {
+  const events = rows.filter(r => r.attempt_id === id);
+  const get = type => events.find(r => r.event === type);
+  return {id, events, request: get("request"), review: get("review_submitted"),
+          decision: get("decision"), result: get("result")};
+});
+const copy = {
+  exact_human_approval: ["Approval", "Approved price increase",
+    "The $60 increase exceeds the $25 limit. A supervisor approved this change for version 0, so the booking advances to version 1."],
+  duplicate_transaction: ["Duplicate", "Duplicate transaction",
+    "Transaction T1 already changed the booking in attempt 1. The policy blocks a second execution before checking the approval again."],
+  approval_already_used: ["Used approval", "Approval already used",
+    "T2 starts at the current price and version. Attempt 1 already used A1 for T1, so it cannot authorize another change."],
+  stale_price: ["Stale price", "The starting price changed",
+    "A2 covers a change from $200 to $310. The booking now costs $260, so the price check fails first. A2 stays unused."],
+  within_limit: ["Price reset", "Price returns to $200",
+    "The $25 limit applies to increases. This decrease needs no approval, but it still advances the booking from version 1 to version 2."],
+  stale_version: ["Stale version", "Same price, different version",
+    "A2 still covers the $200 starting price, but it was issued for version 0. The booking is now at version 2. Raising it to $310 requires a fresh approval."]
+};
+const money = n => "$" + (n / 100).toLocaleString("en-US", {minimumFractionDigits:n%100 ? 2 : 0});
+const version = v => "v" + v;
+const pad = n => String(n).padStart(2,"0");
+const change = t => money(t.original_cents) + " → " + money(t.proposed_cents);
+const text = (id, value) => {el(id).textContent = value};
+const icon = (name, extra="") => '<svg class="icon '+extra+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+let current = 0, timer = null;
+
+function eventContent(e) {
+  switch(e.event) {
+    case "request":
+      return ["request", "Change requested", e.actor+" · "+e.transaction+" · "+change(e.terms)+" · "+version(e.terms.booking_version)];
+    case "review_submitted":
+      return ["review", "Approval presented", e.actor+" · "+e.approval_id+" for "+e.terms.transaction+" · "+version(e.terms.booking_version)];
+    case "decision":
+      return ["policy", e.decision === "ALLOWED" ? "Policy allowed the change" : "Policy denied the change",
+              "Requested "+version(e.requested_version)+" · Current "+version(e.current_version)+
+              (e.review_version === null ? " · No review" : " · Review "+version(e.review_version)),
+              e.decision === "ALLOWED" ? "green" : "red"];
+    case "result":
+      return ["store", e.applied ? "Booking updated" : "Booking unchanged",
+              e.booking+" · "+money(e.after_cents)+" · "+version(e.after_version)+(e.approval_consumed_now ? " · "+e.approval_id+" consumed" : "")];
+  }
+}
+function syncExpandButton() {
+  text("expand", el("events").querySelector("details:not([open])") ? "Expand all" : "Collapse all");
+}
+function renderTrail(events) {
+  const list = el("events");
+  list.replaceChildren();
+  for (const e of events) {
+    const [symbol, title, description, tone=""] = eventContent(e);
+    const item = document.createElement("details");
+    item.dataset.sequence = e.sequence;
+    const summary = document.createElement("summary");
+    summary.innerHTML = '<span class="event-icon '+tone+'">'+icon(symbol)+'</span>'+
+      '<span class="event-body"><span class="event-name"></span><span class="event-info"></span></span>'+icon("down","chevron");
+    summary.querySelector(".event-name").textContent = title;
+    summary.querySelector(".event-info").textContent = description;
+    const raw = document.createElement("pre");
+    raw.textContent = JSON.stringify(e, null, 2);
+    item.append(summary, raw);
+    item.addEventListener("toggle", syncExpandButton);
+    summary.addEventListener("click", stop);
+    list.append(item);
+  }
+  syncExpandButton();
+}
+el("expand").onclick = () => {
+  stop();
+  const open = Boolean(el("events").querySelector("details:not([open])"));
+  el("events").querySelectorAll("details").forEach(d => {d.open = open});
+  syncExpandButton();
+};
+
+const steps = attempts.map(({id,decision}, i) => {
+  const button = document.createElement("button");
+  const [caption, title] = copy[decision.reason];
+  button.dataset.attempt = id;
+  button.setAttribute("aria-label", "Attempt "+id+" of "+attempts.length+", "+title);
+  button.innerHTML = '<span class="node">'+id+'</span><span class="caption">'+caption+'</span>';
+  button.onclick = () => jump(i);
+  el("steps").append(button);
+  return button;
+});
+
+function show(i, updateURL=true) {
+  current = Math.max(0,Math.min(attempts.length-1,i));
+  const {id,events,request,review,decision,result} = attempts[current];
+  const [,title,description] = copy[decision.reason];
+  const allowed = result.applied;
+  const label = allowed ? "Allowed" : "Denied";
+  const delta = result.after_cents - result.before_cents;
+  steps.forEach((step, index) => {
+    if (current === index) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+    step.classList.toggle("past", index < current);
+  });
+  el("progress").style.width = (100*current/attempts.length)+"%";
+  el("prev").disabled = current === 0;
+  el("next").disabled = current === attempts.length-1;
+  el("compare4").disabled = id === 4;
+  el("compare6").disabled = id === 6;
+  text("counter","Attempt "+pad(id)+" / "+pad(attempts.length));
+  el("decision").innerHTML = icon(allowed ? "check":"denied") + label;
+  el("decision").classList.toggle("no",!allowed);
+  text("headline",title);
+  text("explanation",description);
+  text("before", money(result.before_cents));
+  text("price", money(result.after_cents));
+  text("previousVersion", version(result.before_version));
+  text("version", version(result.after_version));
+  el("version").classList.toggle("same", !allowed);
+  text("delta", delta === 0 ? "$0" : (delta > 0 ? "+" : "−")+money(Math.abs(delta)));
+  el("delta").classList.toggle("same", !delta);
+  text("request", request.transaction+" · "+change(request.terms)+" · "+version(request.terms.booking_version));
+  let state = result.approval_consumed_now ? "Used now" : decision.prior_approval_use_attempt ? "Used in attempt "+decision.prior_approval_use_attempt : "Unused";
+  text("review",review ? review.approval_id+" · "+version(decision.review_version)+" · "+state : "Not required");
+  text("reason",decision.reason);
+  text("count","Attempt "+pad(id)+" · "+events.length+" events · Select an event for JSON");
+  renderTrail(events);
+  text("announce","Attempt "+id+" of 6. "+title+". "+label+". "+money(result.after_cents)+", version "+result.after_version+". "+description);
+  if (updateURL && location.hash !== "#attempt-"+id) {
+    try {history.replaceState(null,"","#attempt-"+id)} catch { /* An embedded preview may disable history. */ }
+  }
+  if (timer === null || current === attempts.length - 1) stop();
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  el("play").innerHTML = icon("play")+"<span>Play</span>";
+  el("play").setAttribute("aria-label", current === attempts.length-1 ? "Play from beginning" : "Play replay");
+}
+function jump(index) {
+  stop();
+  show(index);
+}
+el("play").onclick = () => {
+  if (timer !== null) {stop(); return}
+  if (current === attempts.length-1) show(0);
+  el("play").innerHTML = icon("pause")+"<span>Pause</span>";
+  el("play").setAttribute("aria-label","Pause replay");
+  timer = setInterval(() => show(current+1), 5000);
+};
+el("restart").onclick = () => jump(0);
+el("prev").onclick = () => jump(current-1);
+el("next").onclick = () => jump(current+1);
+for (const n of [4,6]) {
+  el("compare"+n).onclick = () => {
+    jump(n-1);
+    steps[n-1].focus({preventScroll:true});
+    document.querySelector(".player").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+  };
+}
+el("download").onclick = () => {
+  stop();
+  const url = URL.createObjectURL(new Blob([source],{type:"application/x-ndjson;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "sample_replay_audit.jsonl";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),10000);
+};
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+  e.preventDefault();
+  jump(current + (e.key === "ArrowLeft" ? -1 : 1));
+  if(e.target.closest("#steps")) steps[current].focus();
+});
+document.addEventListener("visibilitychange", () => {if (document.hidden) stop()});
+function fromHash() {
+  const match = /^#attempt-([1-6])$/.exec(location.hash);
+  stop();
+  show(match ? Number(match[1])-1 : 0,false);
+}
+window.addEventListener("hashchange",fromHash);
+fromHash();
+</script>
+</body>
+</html>

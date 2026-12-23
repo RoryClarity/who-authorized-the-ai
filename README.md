@@ -56,6 +56,8 @@ The demo's sample booking changes from $200 to $260, so the $60 increase require
 
 ## Booking replay with version tracking
 
+**[Play the interactive booking replay](https://roryclarity.github.io/who-authorized-the-ai/booking-replay.html)** · Step through six attempts, inspect each version change and download the 23 synthetic audit events. Jump to [attempt 4](https://roryclarity.github.io/who-authorized-the-ai/booking-replay.html#attempt-4) and [attempt 6](https://roryclarity.github.io/who-authorized-the-ai/booking-replay.html#attempt-6) to compare the two denials of approval A2.
+
 **Can an unused approval still change the booking after the price returns to $200?** The [replay demo](booking_replay.py) keeps one reservation across six attempts. The price goes from $200 at version 0 to $260 at version 1 and back to $200 at version 2. The original approval covers version 0, so the last attempt to raise the price to $310 fails with `stale_version`.
 
 Compare attempts 4 and 6 in the [23 synthetic audit events](sample_replay_audit.jsonl). Both present the same request and approval. Attempt 4 fails because the price differs. Attempt 6 fails because the version differs. The demo also blocks a duplicate transaction and reuse of a spent approval.
