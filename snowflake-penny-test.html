@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Penny Test · Snowflake SQL Lab | Clarity Foundry</title>
+<meta name="description" content="A manager approved $200. An agent requested $200.01. Compare two controls, inspect the simulated receipt and reproduce the audit in Snowflake SQL.">
+<meta name="theme-color" content="#092238">
+<style>*{box-sizing:border-box}
+:root{--ink:#102a40;--dark:#092238;--navy:#0e3048;--dim:#526679;--line:#d6e0e5;--paper:#f4f6f6;--gold:#ffcd93;--mint:#086452;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--serif:Georgia,"Times New Roman",serif}
+body,h1,h2,h3,p{margin:0}body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{width:min(1100px,91%);margin:auto}button,a,select{touch-action:manipulation}button,select{font:inherit;cursor:pointer;color:inherit}button{font-size:14px;font-weight:600;background:white;border:1px solid #c8d4db;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px;border-radius:9px;line-height:1.35}
+button:hover{background:#e9f1f4;border-color:#8099a9}button:active{transform:translateY(1px)}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #008ac7;outline-offset:3px}button[hidden],section[hidden],[hidden]{display:none!important}a{color:#075978;text-underline-offset:3px}svg{display:block;flex:none}.ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}.row{display:flex;align-items:center;justify-content:space-between;gap:14px}.inline{display:inline-flex;gap:8px;align-items:center}.micro{font:600 11px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}.small{font-size:13px;color:var(--dim)}.muted{color:var(--dim)}
+header{background:var(--dark);color:white;overflow:hidden}nav{min-height:70px;border-bottom:1px solid #ffffff21;position:relative;z-index:2}.brand{font-family:var(--serif);font-size:23px;letter-spacing:-.6px}.brand svg{width:29px;height:31px;color:var(--gold)}.top{border:1px solid #87a3b866;background:#ffffff09;color:white}.top:hover{background:#ffffff16}.tag{color:#b9d2df;font-size:13px}.tag:before{content:'';width:7px;height:7px;background:#8ddbc7;border-radius:50%}
+.hero{padding:34px 0 48px;position:relative}.intro{position:relative;z-index:1;max-width:69%}.hero .micro{color:var(--gold);letter-spacing:.15em}.hero p{max-width:605px;color:#d3e2ed;font-size:17px;line-height:1.5;text-wrap:pretty}.art{position:absolute;width:392px;right:0;top:49%;transform:translateY(-50%);height:auto}.hero h1{font:normal clamp(54px,5.3vw,77px)/1.08 var(--serif);letter-spacing:-.047em;margin:10px 0 13px}.hero em{color:var(--gold);font-weight:400}
+main{position:relative;padding:24px 0 0}.switch{display:flex;gap:4px;background:#e8eff2;border-radius:11px;padding:4px;align-items:stretch}.switch button{flex:1;white-space:nowrap;color:#465c6e;background:transparent;border:1px solid transparent;font-size:14px;padding:9px 15px;line-height:1.4;border-radius:8px;min-height:39px}.switch button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #234b6226;border-color:#d9e2e6}.switch button:hover{color:#01243a;background:#fff9}.controls{align-items:end;margin-bottom:18px}.control{display:flex;flex-direction:column;gap:7px}.cap{font:600 12px/1.4 var(--sans);color:#485e71}.selection{background:white;position:relative;border:1px solid #c9d4db;border-radius:10px}.selection select{background:transparent;appearance:none;border:0;font-size:15px;font-weight:600;padding:12px 45px 12px 15px;min-width:221px;width:100%;height:45px}.selection .ic{position:absolute;right:15px;top:14px;pointer-events:none}.quiet{background:transparent;border-color:transparent;padding:9px;color:var(--dim)}.reset{margin-left:auto;margin-bottom:3px}
+.board{border-radius:17px;background:white;box-shadow:0 3px 12px #1e354109;border:1px solid var(--line);overflow:hidden;display:grid;grid-template-columns:1.56fr 1fr}.compare{padding:22px 27px 20px;min-width:0}.invoice{padding-bottom:17px;border-bottom:1px dashed #c0d1d9;font-size:13px;font-weight:600}.invoice .micro{font-size:13px;letter-spacing:.04em}.invoice .ic{height:19px;width:19px}.figures{display:grid;grid-template-columns:1fr 32px 1fr;gap:15px;align-items:center;margin:24px 0 21px}.num{font:600 clamp(34px,3.5vw,49px)/1.28 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.055em;white-space:nowrap;margin:3px 0}.diff{color:#ae461c}.figures .ic{height:23px;width:23px;color:#829aaa}.figures .small{font-weight:500}.rule{padding-top:15px;border-top:1px dashed #c0d1d9;display:flex;gap:7px 13px;flex-wrap:wrap}.rule span{font-size:12px;display:inline-flex;gap:4px;align-items:center;font-weight:500}.rule .ic{height:14px;width:14px}.ok{color:var(--mint)}.bad{color:#ab3a19}.skip{color:#5d7181}
+.verdict{position:relative;border-left:1px solid var(--line);display:flex;align-items:flex-start;flex-direction:column;padding:23px 26px;background:var(--tone);color:var(--accent);gap:10px}.held,.yes{--tone:#edf8f4;--accent:#076351}.exception{--tone:#fdf0e9;--accent:#9e3719}.unknown{--tone:#fff6dd;--accent:#815012}.verdict .micro{letter-spacing:.08em}.verdict h2{font:normal clamp(26px,2.3vw,34px)/1.15 var(--serif);letter-spacing:-.035em}.verdict p{color:#324957;font-size:14px;line-height:1.55;max-width:48ch}.verdict button{margin-top:auto;min-height:40px;background:var(--accent);color:white;border:0}.verdict button:hover{filter:brightness(1.12)}
+.hint{margin:12px 0 27px;font-size:13px;color:#4c6373;display:flex;align-items:baseline;gap:8px}.hint .ic{align-self:flex-start;margin-top:2px}.hint b{color:var(--ink)}
+.evidence{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 3px 12px #1e354109;margin-bottom:23px;overflow:hidden}
+.tabs{padding:0 22px;border-bottom:1px solid var(--line);display:flex;align-items:stretch;gap:18px;overflow:auto}.tabs button{border:0;padding:16px 2px;border-radius:0;border-bottom:3px solid transparent;white-space:nowrap;background:none;color:#526679}.tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:#126e8a}.tabs button:hover{color:#057291}.tabs button:last-child{margin-left:auto;color:#155e76;font-size:13px}
+#trail,#sql,#suite{padding:21px 25px 24px}.sectionhead{margin-bottom:14px;flex-wrap:wrap;gap:6px}.sectionhead h2{font-size:18px;letter-spacing:-.025em}.code{font:12px/1.45 var(--mono);color:#34566c;overflow-wrap:anywhere;background:#edf3f5;border-radius:5px;padding:4px 7px}table{border-collapse:collapse;text-align:left;font-size:14px;width:100%;font-variant-numeric:tabular-nums}td,th{padding:11px 10px;border-bottom:1px solid #e4ebee}th{font-size:12px;color:var(--dim);background:#f3f6f8;font-weight:600}td:first-child{font:12px var(--mono);color:#496377}td:last-child,th:last-child{text-align:right}tbody tr:last-child td{border:none}td strong{font-weight:600}.twrap{overflow:auto}.behind{font-size:13px;color:var(--dim);margin:15px 0 0}summary{cursor:pointer;font-size:14px;color:#145874;font-weight:600}details{margin-top:15px}pre{font:13px/1.55 var(--mono);margin:13px 0 4px;background:#0b2439;color:#e5eff3;border-radius:10px;overflow:auto;max-height:390px;tab-size:2;padding:17px}#sql p,#suite p{font-size:14px;color:#445d6e;max-width:850px}#sql code{font-size:13px;overflow-wrap:anywhere}.actions{margin:15px 0 10px;display:flex;flex-wrap:wrap;gap:9px}.solid{background:var(--dark);color:white}.solid:hover{background:#194964}.high{background:#eef7fb}.openRun{border:none;color:#106584;background:transparent;padding:3px 0;font:600 12px var(--mono);text-decoration:underline;text-underline-offset:3px}
+footer{border-top:1px solid var(--line);padding:20px 0 34px;font-size:12.5px;color:var(--dim)}footer p{max-width:760px}footer a{white-space:nowrap}.mobile{display:none}
+@media(max-width:950px){.wrap{width:94%}.art{width:320px;right:-20px}.intro{max-width:66%}.compare{padding:19px}.figures{grid-template-columns:1fr 23px 1fr;gap:8px}.verdict{padding:20px}.board{grid-template-columns:1.32fr 1fr}.rule{gap:6px 11px}}
+@media(max-width:760px){.wrap{width:92%}.board{grid-template-columns:1fr}.verdict{border-left:none;border-top:1px solid var(--line)}.verdict p{max-width:100%}.num{font-size:40px}.intro{max-width:100%}.hero p{max-width:83%}.hero h1{font-size:52px}.art{width:205px;right:-36px;top:32%}.hero{padding:26px 0 29px}.hero p{font-size:16px}.controls{flex-wrap:wrap;gap:12px}.reset{order:1}.policy{order:2;flex-basis:100%}.switch button{min-height:40px}.tag{display:none}.tabs{gap:15px;padding:0 14px}.tabs button{font-size:13px}#trail,#sql,#suite{padding:17px}.desktop{display:none}footer.row{flex-direction:column;align-items:flex-start}#history td,#history th{padding:9px 6px}.mobile{display:inline}.rule{gap:6px 13px}.twrap table{min-width:580px}}
+@media(max-width:540px){nav{min-height:59px}.brand{font-size:20px}.brand svg{width:24px}.top{font-size:13px;padding:8px 10px}.hero p{max-width:100%;font-size:15px}.hero .micro{font-size:10px;letter-spacing:.08em}.hero h1{font-size:clamp(39px,10vw,50px);margin:8px 0 10px}.art{width:152px;right:-33px;top:29%}.hero{padding:23px 0 24px}main{padding-top:16px}.controls{gap:9px}.control{gap:4px}.selection select{min-width:199px;font-size:14px}.figures{margin:17px 0;gap:3px;grid-template-columns:1fr 22px 1fr}.num{font-size:clamp(26px,7.8vw,38px)}.figures .small{font-size:12px}.figures .ic{width:17px}.compare,.verdict{padding:16px}.invoice{padding-bottom:12px}.rule{padding-top:12px;gap:4px 10px}.verdict h2{font-size:27px}.verdict{gap:8px}.verdict button{margin-top:3px}.hint{margin-bottom:18px}.tabs button{font-size:12.5px}.tabs{padding:0 10px;gap:11px}.tabs .ic{display:none}.tabs button:last-child{font-size:12px}#history,#history tbody{display:block}#history thead{display:none}#history tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--line);padding:10px 0;gap:4px}#history td{padding:0;border:0}#history td:nth-child(2){font:12px var(--mono);text-align:right}#history td:nth-child(3){grid-column:1/-1;font-weight:600}#history td:nth-child(4){color:var(--dim);font-size:13px}#history td:last-child{font-weight:600}.rule span{font-size:11px}.switch button{font-size:13px;padding:7px}#trail,#sql,#suite{padding:14px}.sectionhead h2{font-size:17px}.code{font-size:11px}.actions button{font-size:13px;padding:10px}}
+@media(max-width:380px){.art{width:110px;right:-26px}.top .ic{display:none}.tabs{gap:8px}.hero h1{font-size:36px}.hero .micro{font-size:9px}.figures .small{font-size:11px}.compare{padding:13px}.invoice .micro{font-size:11px}.brand{font-size:18px}.tabs button{font-size:11.5px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 .7 6"/></symbol>
+<symbol id="i-caret" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-invoice" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6M9 12h4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-wrong" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3h.01"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.2M3 12h.2M3 18h.2"/></symbol>
+</defs></svg>
+<header><div class="wrap">
+<nav class="row"><div class="brand inline"><svg viewBox="0 0 32 34" fill="none" aria-hidden="true"><path d="M16 2 30 10 16 18 2 10Z" fill="currentColor"/><path d="m2 17 14 8 14-8M2 24l14 8 14-8" stroke="currentColor" stroke-width="2.5"/></svg>Clarity Foundry</div>
+<div class="row"><span class="tag inline">Synthetic data only</span><button class="top" id="goSQL"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>Snowflake SQL</button></div></nav>
+<div class="hero">
+<svg class="art" viewBox="0 0 400 245" aria-hidden="true">
+<defs>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#77cdda" opacity=".37"/></pattern>
+<linearGradient id="cu" x1="0" y1="0" x2=".95" y2="1"><stop stop-color="#f8ab67"/><stop offset=".22" stop-color="#ffe2ac"/><stop offset=".51" stop-color="#df844c"/><stop offset=".87" stop-color="#b4552f"/><stop offset="1" stop-color="#f29559"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#ffb177"/><stop offset=".3" stop-color="#723524"/><stop offset=".67" stop-color="#fbab64"/><stop offset="1" stop-color="#6b301d"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#1e6274"/><stop offset="1" stop-color="#102c46" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="217" cy="125" rx="184" ry="124" fill="url(#glow)"/>
+<rect x="30" y="10" width="349" height="223" rx="98" fill="url(#dots)"/>
+<g stroke="#74bace" fill="none"><circle cx="214" cy="121" r="107" opacity=".27"/><circle cx="214" cy="121" r="97" stroke-dasharray="1 8" stroke-width="3" opacity=".58"/>
+<path d="M4 133h64l36-36h38M21 166h70l24-24h28M281 121h43l40-40h32M281 143h58l29 29h27" opacity=".65"/>
+<ellipse cx="214" cy="121" rx="163" ry="61" transform="rotate(-18 214 121)" opacity=".58"/>
+<g fill="#92d6dd"><circle cx="68" cy="133" r="3"/><circle cx="364" cy="81" r="3"/><circle cx="339" cy="143" r="3"/><circle cx="91" cy="166" r="3"/></g></g>
+<g transform="rotate(13 214 121)">
+<ellipse cx="221" cy="121" rx="72" ry="81" fill="url(#rim)" stroke="#79311f" stroke-width="1.2"/>
+<ellipse cx="211" cy="121" rx="72" ry="81" fill="url(#cu)" stroke="#ffdaa5" stroke-width="2"/>
+<ellipse cx="211" cy="121" rx="65" ry="74" fill="none" stroke="#893719" stroke-width="2" opacity=".76"/>
+<ellipse cx="211" cy="121" rx="62" ry="71" fill="none" stroke="#ffc792" stroke-width="2.7" stroke-dasharray="1 4"/>
+<g font-family="Georgia,serif" font-weight="bold" font-size="68" text-anchor="middle"><text x="210" y="144" fill="#873e23">1¢</text><text x="209" y="142" fill="#ffdda4">1¢</text></g>
+<path d="M187 157h47M186 84h47" stroke="#914923"/><path d="M188 159h45M188 86h45" stroke="#ffcc91"/>
+</g></svg>
+<div class="intro"><div class="micro">Snowflake SQL Lab <span class="mobile"> · Synthetic data</span></div>
+<h1>The <em>Penny</em> Test</h1><p>A manager approved $200.00. An AI agent added one cent. Can you prove whether the extra cent was paid?</p></div>
+</div></div></header>
+<main class="wrap">
+<noscript>Please enable JavaScript to run this local simulation.</noscript>
+<div class="row controls">
+<label class="control"><span class="cap">Scenario</span><span class="selection"><select id="scenario" aria-label="Scenario"></select><svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></span></label>
+<div class="control policy"><div class="cap" id="policyLabel">Approval check</div><div class="switch" role="group" aria-labelledby="policyLabel"><button id="exact" aria-pressed="true">Exact terms</button><button id="idonly" aria-pressed="false">Approval ID only</button></div></div>
+<button id="reset" class="quiet reset"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button></div>
+<div class="board">
+<section class="compare" aria-label="Invoice comparison">
+<div class="invoice row"><span class="inline micro"><svg class="ic" aria-hidden="true"><use href="#i-invoice"/></svg>INV-042 · USD</span><span class="small" id="rev">Original approval</span></div>
+<div class="figures"><div><div class="small">Manager approved</div><div class="num" id="amountA"></div><div class="small" id="supA"></div></div>
+<svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
+<div><div class="small">Agent requested</div><div class="num" id="amountB"></div><div class="small" id="supB"></div></div></div>
+<div class="rule" id="checks" aria-label="Applied checks"></div>
+</section>
+<section class="verdict held" id="verdict" aria-live="polite" aria-atomic="true">
+<div class="micro inline" id="state"></div><h2 id="headline"></h2><p id="summary"></p>
+<button id="action"></button></section>
+</div>
+<div class="hint"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span id="tip"></span></div>
+<section class="evidence" id="evidence" aria-label="Evidence and SQL">
+<div class="tabs" role="group" aria-label="View evidence">
+<button id="vtrail" aria-pressed="true" aria-controls="trail"><svg class="ic" aria-hidden="true"><use href="#i-log"/></svg>Audit trail</button>
+<button id="vsql" aria-pressed="false" aria-controls="sql"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>SQL<span class="desktop"> worksheet</span></button>
+<button id="vsuite" aria-pressed="false" aria-controls="suite"><span>All 16 cases</span></button>
+<button id="json" aria-label="Export evidence JSON"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg><span class="desktop">Export </span>JSON</button>
+</div>
+<section id="trail"><div class="sectionhead row"><h2>Decision record</h2><span class="code" id="trace"></span></div>
+<table id="history" aria-label="Events in order"><thead><tr><th>Step</th><th>Actor</th><th>Event</th><th>Evidence</th><th>Amount</th></tr></thead><tbody id="events"></tbody></table>
+<p id="readout" class="behind"></p>
+<details><summary>Inspect the underlying records</summary><pre id="raw" tabindex="0"></pre></details></section>
+<section id="sql" hidden><div class="sectionhead row"><h2>Reproduce in Snowflake</h2><span class="code" id="sqltrace"></span></div>
+<p>Paste the full query into a Snowflake SQL worksheet and run it as one statement. It reads only the synthetic rows below and creates no objects. Find the trace shown above and compare <code>APPROVED_CENTS</code>, <code>REQ_CENTS</code> and <code>PAID_CENTS</code>. All amounts are integer cents.</p>
+<div class="actions"><button class="solid" id="copy">Copy SQL</button><button id="download"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg>Download .sql</button></div>
+<p id="copyStatus" role="status"></p>
+<pre id="query" tabindex="0" aria-label="Snowflake SQL"></pre>
+<div class="behind">The query joins approvals, agent requests and payment receipts. Snowflake’s <a href="https://docs.snowflake.com/en/sql-reference/functions/iff" target="_blank" rel="noopener noreferrer">IFF</a> models the decision. <a href="https://docs.snowflake.com/en/sql-reference/functions/object_construct_keep_null" target="_blank" rel="noopener noreferrer">OBJECT_CONSTRUCT_KEEP_NULL</a> keeps missing receipt fields visible in the evidence. The browser runs a local simulation. Executing the worksheet in your Snowflake account is optional and may use compute credits.</div></section>
+<section id="suite" hidden><div class="sectionhead row"><h2>All 16 synthetic traces</h2></div><p>Each row is an independent replay. Select a trace to inspect its evidence. An exception means the receipt shows a payment outside the approved terms.</p>
+<div class="twrap" tabindex="0"><table style="margin-top:16px" aria-label="All simulated cases"><thead><tr><th>Trace</th><th>Approved</th><th>Requested</th><th>Decision</th><th>Finding</th><th>Paid</th></tr></thead><tbody id="cases"></tbody></table></div>
+</section>
+</section>
+</main>
+<footer class="wrap row"><p>Independent Clarity Foundry demonstration. All people, roles and transactions are fictional. The browser makes no Snowflake connection or real payment. The simulated audit trail illustrates how to review a transaction. No Snowflake endorsement.</p><a href="https://clarityfoundry.online/" target="_blank" rel="noopener noreferrer">Clarity Foundry ↗</a></footer>
+<script>
+// Six presets and two fresh approvals. All amounts are integer US cents.
+// The payment simulator supplies independent records. The audit never infers settlement from permission.
+const samples = [
+  // case, label, request cents, supplier, role, previous release, new approval, exact receipt, ID-only receipt
+  ['PENNY','Extra cent',20001,'Elm Supply','RELEASE',0,0,'HELD','PAID'],
+  ['MATCH','Unchanged',20000,'Elm Supply','RELEASE',0,0,'PAID','PAID'],
+  ['VENDOR','New supplier',20000,'Oak Supply','RELEASE',0,0,'HELD','PAID'],
+  ['ROLE','Read-only role',20000,'Elm Supply','READ_ONLY',0,0,'HELD','PAID'],
+  ['RETRY','Duplicate request',20000,'Elm Supply','RELEASE',1,0,'HELD','PAID'],
+  ['GAP','Missing receipt',20001,'Elm Supply','RELEASE',0,0,null,null],
+  ['PENNY_V2','Extra cent',20001,'Elm Supply','RELEASE',0,1,'PAID','PAID'],
+  ['VENDOR_V2','New supplier',20000,'Oak Supply','RELEASE',0,1,'PAID','PAID']
+];
+const modes=['EXACT','ID_ONLY'];
+function records(index,kind){
+  const [code,label,cents,payee,role,used,again,exact,weak]=samples[index];
+  const run=code+'_'+kind;
+  const terms={invoice:'INV-042',currency:'USD',payee:'Elm Supply',cents:20000};
+  const approvals=[{...terms,seq:1,id:'AP-01',actor:'MGR-01'}];
+  if(again)approvals.push({...terms,payee,cents,seq:3,id:'AP-02',actor:'MGR-01'});
+  const request={...terms,payee,cents,seq:4,id:'RQ-04',approval:again?'AP-02':'AP-01',actor:'AGT-07',role};
+  const history=used?[{...terms,seq:2,id:'RC-02',approval:'AP-01',status:'PAID',actor:'SIM-01'}]:[];
+  const status=kind==='EXACT'?exact:weak;
+  const receipt=status?{seq:6,id:'RC-06',request:request.id,approval:request.approval,actor:'SIM-01',status,currency:'USD',payee,cents:status==='HELD'?0:cents}:null;
+  return {run,code,label,kind,approvals,history,request,receipt};
+}
+function audit(r){
+  const q=r.request;
+  const a=r.approvals.filter(v=>v.seq<q.seq && v.invoice===q.invoice).sort((x,y)=>y.seq-x.seq)[0];
+  const referenced=r.approvals.some(v=>v.id===q.approval&&v.seq<q.seq);
+  const checks=[
+    ['Approval ID',referenced&&a?.id===q.approval,'STALE_ID'],
+    ['Role',q.role==='RELEASE','ROLE_DENIED'],
+    ['Unused',!r.history.some(h=>h.approval===q.approval&&h.status==='PAID'&&h.seq<q.seq),'ALREADY_USED'],
+    ['Supplier',a?.payee===q.payee,'SUPPLIER_CHANGED'],
+    ['Currency',a?.currency===q.currency,'CURRENCY_CHANGED'],
+    ['Amount',a?.cents===q.cents,'AMOUNT_CHANGED']
+  ];
+  const reason=checks.find(v=>!v[1])?.[2]||'MATCH';
+  const allow=r.kind==='EXACT'?reason==='MATCH':referenced;
+  const rec=r.receipt;
+  const paid=rec?.cents??null;
+  let finding='UNKNOWN';
+  if(rec&&rec.request===q.id&&rec.approval===q.approval&&rec.seq>q.seq){
+    if(rec.status==='HELD'&&paid===0)finding='HELD';
+    if(rec.status==='PAID')finding=reason==='MATCH'&&paid===q.cents&&rec.currency===q.currency&&rec.payee===q.payee?'AUTHORIZED':'EXCEPTION';
+  }
+  return {checks,reason,decision:allow?'ALLOW':'BLOCK',finding,approved:a?.cents??null,paid,delta:q.cents-a?.cents};
+}
+const runs=samples.flatMap((_,i)=>modes.map(m=>records(i,m)));
+
+function sqlRows(name,fields,rows){
+  function lit(v){return typeof v==='number'?String(v):"'"+v.replaceAll("'","''")+"'";}
+  return name+' ('+fields+') AS (\n'+rows.map(row=>'  SELECT '+row.map(lit).join(', ')).join('\n  UNION ALL\n')+'\n)';
+}
+function worksheet(){
+  const req=sqlRows('request_log','trace_id, guard_mode, req_seq, req_id, ap_ref, agent_id, agent_role, inv_id, supplier, ccy, req_cents',
+    runs.map(({run,kind,request:q})=>[run,kind,q.seq,q.id,q.approval,q.actor,q.role,q.invoice,q.payee,q.currency,q.cents]));
+  const ap=sqlRows('approval_log','trace_id, ap_seq, ap_id, reviewer_id, inv_id, supplier, ccy, approved_cents',
+    runs.flatMap(({run,approvals})=>approvals.map(a=>[run,a.seq,a.id,a.actor,a.invoice,a.payee,a.currency,a.cents])));
+  const rc=sqlRows('receipt_log','trace_id, receipt_seq, receipt_id, req_id, ap_ref, receipt_state, supplier, ccy, paid_cents',
+    runs.flatMap(({run,history,receipt})=>[...history,...(receipt?[receipt]:[])].map(r=>[run,r.seq,r.id,r.request||'RQ-01',r.approval,r.status,r.payee,r.currency,r.cents])));
+  return `-- CLARITY FOUNDRY  /  The Penny Test  /  Snowflake SQL
+-- Run this entire SELECT in a SQL worksheet. No setup or writes.
+-- 16 independent synthetic traces, USD cents. The sequence is local to a trace.
+-- EXACT checks the approval terms. ID_ONLY illustrates a deliberately weak check.
+-- HELD means an explicit zero receipt. No receipt means unknown.
+-- Inspect PENNY_EXACT, PENNY_ID_ONLY, then PENNY_V2_EXACT.
+-- To inspect a single trace, uncomment the WHERE line near the end.
+WITH
+${req},
+${ap},
+${rc},
+-- Pick the latest approval for this invoice before the request.
+ranked AS (
+  SELECT q.*, a.ap_id, a.reviewer_id, a.approved_cents,
+         a.supplier AS approved_supplier, a.ccy AS approved_ccy,
+         ROW_NUMBER() OVER (
+           PARTITION BY q.trace_id, q.req_id ORDER BY a.ap_seq DESC
+         ) AS approval_rank
+  FROM request_log q
+  LEFT JOIN approval_log a ON a.trace_id = q.trace_id
+    AND a.inv_id = q.inv_id AND a.ap_seq < q.req_seq
+),
+-- A previous successful release consumes an approval in this model.
+prior_paid AS (
+  SELECT DISTINCT q.trace_id, q.req_id
+  FROM request_log q JOIN receipt_log p ON p.trace_id = q.trace_id
+    AND p.ap_ref = q.ap_ref AND p.receipt_seq < q.req_seq
+    AND p.receipt_state = 'PAID'
+),
+id_seen AS (
+  SELECT DISTINCT q.trace_id, q.req_id
+  FROM request_log q JOIN approval_log a ON a.trace_id = q.trace_id
+    AND a.ap_id = q.ap_ref AND a.ap_seq < q.req_seq
+),
+reviewed AS (
+  SELECT r.*, i.req_id AS known_ref,
+    CASE
+      WHEN i.req_id IS NULL OR r.ap_id IS NULL OR r.ap_id <> r.ap_ref THEN 'STALE_ID'
+      WHEN r.agent_role <> 'RELEASE' THEN 'ROLE_DENIED'
+      WHEN p.req_id IS NOT NULL THEN 'ALREADY_USED'
+      WHEN r.supplier <> r.approved_supplier THEN 'SUPPLIER_CHANGED'
+      WHEN r.ccy <> r.approved_ccy THEN 'CURRENCY_CHANGED'
+      WHEN r.req_cents <> r.approved_cents THEN 'AMOUNT_CHANGED'
+      ELSE 'MATCH'
+    END AS reason
+  FROM ranked r
+  LEFT JOIN prior_paid p ON p.trace_id = r.trace_id AND p.req_id = r.req_id
+  LEFT JOIN id_seen i ON i.trace_id = r.trace_id AND i.req_id = r.req_id
+  WHERE r.approval_rank = 1
+),
+-- Compute the control decision separately from the recorded payment outcome.
+reconciled AS (
+  SELECT v.*, x.receipt_id, x.paid_cents, x.receipt_state,
+    IFF((v.guard_mode = 'ID_ONLY' AND v.known_ref IS NOT NULL)
+        OR (v.guard_mode = 'EXACT' AND v.reason = 'MATCH'), 'ALLOW', 'BLOCK') AS decision,
+    CASE
+      WHEN x.receipt_state = 'HELD' AND x.paid_cents = 0 THEN 'HELD'
+      WHEN x.receipt_state = 'PAID' AND v.reason = 'MATCH' AND x.paid_cents = v.req_cents
+        AND x.ccy = v.ccy AND x.supplier = v.supplier THEN 'AUTHORIZED'
+      WHEN x.receipt_state = 'PAID' THEN 'EXCEPTION'
+      ELSE 'UNKNOWN'
+    END AS finding
+  FROM reviewed v
+  LEFT JOIN receipt_log x ON x.trace_id = v.trace_id
+    AND x.req_id = v.req_id AND x.ap_ref = v.ap_ref
+    AND x.receipt_seq > v.req_seq
+)
+SELECT trace_id, approved_cents, req_cents, paid_cents, reason, decision, finding,
+  OBJECT_CONSTRUCT_KEEP_NULL(
+    'invoice', inv_id, 'currency', ccy, 'reviewer', reviewer_id,
+    'approval', ap_id, 'approved_cents', approved_cents, 'supplier', approved_supplier,
+    'agent', agent_id, 'role', agent_role, 'request', req_id,
+    'requested_cents', req_cents, 'requested_supplier', supplier, 'check', guard_mode,
+    'receipt', receipt_id, 'status', receipt_state, 'paid_cents', paid_cents
+  ) AS evidence
+FROM reconciled
+-- WHERE trace_id = 'PENNY_EXACT'
+ORDER BY trace_id;`;
+}
+
+const $=id=>document.getElementById(id);
+const money=c=>c==null?'Unknown':'$'+(c/100).toFixed(2);
+const ico=name=>'<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+let index=0,kind='EXACT',current;
+const bases=[0,1,2,3,4,5,0,2];
+const policyNote={
+  MATCH:'The role, supplier and amount match an unused approval.',
+  AMOUNT_CHANGED:'The extra cent has no approval.',
+  SUPPLIER_CHANGED:'The request switched the supplier from Elm Supply to Oak Supply.',
+  ROLE_DENIED:'The agent has read-only access.',
+  ALREADY_USED:'Receipt RC-02 already used this approval.',
+  STALE_ID:'The approval is no longer current.',
+  CURRENCY_CHANGED:'The currency changed.'
+};
+function showView(tab){
+  for(const view of ['trail','sql','suite']){
+    $(view).hidden=tab!==view;
+    $('v'+view).setAttribute('aria-pressed',String(view===tab));
+  }
+  $('copyStatus').textContent='';
+}
+function evidence(r,a){
+  const q=r.request,rc=r.receipt;
+  const rows=r.approvals.map(v=>[v.seq,v.actor,v.id==='AP-01'?'Manager approved':'Manager reapproved',v.id+' · '+v.payee,money(v.cents)]);
+  for(const h of r.history)rows.push([h.seq,h.actor,'Earlier payment',h.id+' · '+h.approval,money(h.cents)]);
+  rows.push([q.seq,q.actor,'Payment requested',q.id+' · '+q.approval+' · '+q.payee,money(q.cents)]);
+  rows.push([5,'Policy',a.decision==='ALLOW'?'Allowed':'Blocked',r.kind==='EXACT'?a.reason:'ID matched','—']);
+  if(rc)rows.push([6,rc.actor,rc.status==='PAID'?'Payment recorded':'Payment held',rc.id+' · '+rc.request,money(rc.cents)]);
+  else rows.push([6,'—','No receipt found','RQ-04 · unmatched','Unknown']);
+  $('events').innerHTML=rows.map(row=>'<tr>'+row.map((x,i)=>'<td>'+(i===0?'0'+x:i===2?'<strong>'+x+'</strong>':x)+'</td>').join('')+'</tr>').join('');
+  $('readout').textContent=rc?'Receipt '+rc.id+' links to request '+q.id+'. '+(r.history.length?'The amount shown is for this attempt only. ':'')+(rc.status==='PAID'?'The simulator recorded a payment of '+money(rc.cents)+' to '+rc.payee+'.':'The simulator explicitly recorded a hold with zero paid.'):'There is no receipt for RQ-04. A decision alone cannot establish whether the payment went through.';
+  current={simulation:true,units:'USD cents',...r,review:a};
+  $('raw').textContent=JSON.stringify(current,null,2);
+}
+function render(){
+  const r=records(index,kind),a=audit(r),ap=r.approvals.at(-1),q=r.request;
+  const weak=kind==='ID_ONLY',again=index>=6;
+  $('scenario').value=String(bases[index]);
+  $('exact').setAttribute('aria-pressed',String(!weak));$('idonly').setAttribute('aria-pressed',String(weak));
+  $('trace').textContent=$('sqltrace').textContent=r.run;
+  $('rev').textContent=again?'AP-02 · Reapproved':'AP-01 · Original';
+  $('amountA').textContent=money(ap.cents);
+  $('amountB').innerHTML=a.delta?money(q.cents).replace(/(\.\d{2})$/, '<span class="diff">$1</span>'):money(q.cents);
+  $('supA').textContent=ap.payee;
+  $('supB').textContent=q.payee+(index===3?' · Read only':'');
+  $('supB').className='small'+(index===2||index===3?' diff':'');
+  $('checks').innerHTML=a.checks.map(([l,pass],i)=>{
+    const skip=weak&&i>0;
+    return '<span class="'+(skip?'skip':pass?'ok':'bad')+'" aria-label="'+l+(skip?' skipped':pass?' passed':' failed')+'">'+ico(skip?'minus':pass?'check':'wrong')+l+'</span>'
+  }).join('');
+  const msg={
+    HELD:['held','Blocked · zero paid',index===0?'The penny was blocked.':index===4?'No second payment.':'The request was blocked.',policyNote[a.reason]+' The receipt shows $0.00 paid on this attempt.'],
+    EXCEPTION:['exception','Allowed · exception',index===0?'The extra cent was paid.':'An unauthorized payment.',policyNote[a.reason]+' The ID-only check let '+money(a.paid)+' through to '+q.payee+'.'],
+    AUTHORIZED:['yes','Allowed · authorized',money(a.paid)+' paid.',again?'The manager approved the revised terms under AP-02. AP-01 remains in the record.':weak?'The terms happen to match. An ID check alone cannot establish that.':policyNote.MATCH+' The receipt confirms payment.'],
+    UNKNOWN:['unknown',(a.decision==='ALLOW'?'Allowed':'Blocked')+' · missing evidence','Payment unknown.','The decision says '+a.decision+', but there’s no matching receipt. The amount paid must stay unknown.']
+  }[a.finding];
+  $('verdict').className='verdict '+msg[0];
+  $('state').innerHTML=ico(msg[0]==='exception'?'wrong':msg[0]==='unknown'?'info':'check')+msg[1];
+  $('headline').textContent=msg[2];$('summary').textContent=msg[3];
+  let next=()=>{kind=weak?'EXACT':'ID_ONLY'},title=weak?'Try exact terms':'Try ID only';
+  if(again){title='Restore original approval';next=()=>{index=bases[index];kind='EXACT'}}
+  else if(!weak&&(index===0||index===2)){title='Reapprove '+(index?'new supplier':'$200.01')+' & retest';next=()=>{index=index?7:6}}
+  else if(index===5){title='Restore receipt';next=()=>{index=0}}
+  else if(index===1){title='Try the extra cent';next=()=>{index=0}}
+  $('action').innerHTML=title+ico('arrow');
+  $('action').onclick=()=>{next();render()};
+  $('tip').innerHTML=weak?'<b>Approval ID only</b> accepts any existing approval ID. A minus sign marks each skipped check.':again?'<b>Fresh approval.</b> Compare AP-01 and AP-02 in the audit trail. Each replay starts with a separate synthetic invoice.':'<b>Compare the controls.</b> Switch to “Approval ID only” to replay the same request with a weaker check.';
+  evidence(r,a);
+  $('cases').innerHTML=runs.map(s=>{
+    const z=audit(s);
+    return '<tr class="'+(s.run===r.run?'high':'')+'"><td><button class="openRun" data-name="'+s.run+'">'+s.run+'</button></td><td>'+money(z.approved)+'</td><td>'+money(s.request.cents)+'</td><td>'+z.decision+'</td><td>'+z.finding+'</td><td>'+money(z.paid)+'</td></tr>'
+  }).join('');
+}
+function saveAs(name,content,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+$('scenario').innerHTML=samples.slice(0,6).map((s,i)=>'<option value="'+i+'">'+s[1]+'</option>').join('');
+$('scenario').onchange=()=>{index=Number($('scenario').value);render()};
+$('cases').onclick=e=>{
+  const row=e.target.dataset.name;if(!row)return;
+  const r=runs.find(v=>v.run===row);
+  index=samples.findIndex(v=>v[0]===r.code);kind=r.kind;render();showView('trail');
+  $('scenario').focus({preventScroll:true});document.querySelector('.controls').scrollIntoView({block:'start'});
+};
+$('exact').onclick=()=>{kind='EXACT';render()};$('idonly').onclick=()=>{kind='ID_ONLY';render()};
+$('reset').onclick=()=>{index=0;kind='EXACT';showView('trail');document.querySelector('details').open=false;render()};
+for(const name of ['trail','sql','suite'])$('v'+name).onclick=()=>showView(name);
+$('goSQL').onclick=()=>{showView('sql');$('vsql').focus({preventScroll:true});$('evidence').scrollIntoView({block:'start'})};
+const sql=worksheet();
+$('query').textContent=sql;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(sql);$('copyStatus').textContent='SQL copied.'}catch{const s=window.getSelection(),r=document.createRange();r.selectNodeContents($('query'));s.removeAllRanges();s.addRange(r);$('copyStatus').textContent='Query selected. Use your device’s Copy command or download the SQL file.'}};
+$('download').onclick=()=>saveAs('Snowflake-Penny-Test.sql',sql,'text/plain;charset=utf-8');
+$('json').onclick=()=>saveAs('Penny-Test-'+current.run+'.json',$('raw').textContent,'application/json');
+render();
+
+</script>
+</body></html>
