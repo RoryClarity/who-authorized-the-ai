@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Who Authorized the AI? | Clarity Foundry</title>
+<meta name="description" content="A booking AI asks to raise a $200 fare to $260. See why the system stops it and what a missed human review could cost travelers.">
+<meta property="og:title" content="Who Authorized the AI? A $200 booking and a $260 request">
+<meta property="og:description" content="Explore a blocked booking request and see when skipping human approval could lead to an overcharge.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f5f6;color:#102440;font:16px/1.5 system-ui,sans-serif}
@@ -42,7 +45,17 @@ p{color:#455971}
 .impact h3{font-size:16px;margin-bottom:3px}
 .impact p{font-size:15px}
 .actions{flex-wrap:wrap}
-#missing{font-size:14px;color:#25486d;text-decoration:underline;text-underline-offset:3px;padding:9px 0}
+.billing{background:#fff8e8;border:1px solid #edd9a9;border-radius:10px;padding:15px 18px;margin-bottom:18px}
+.billing h3{font-size:18px;line-height:1.3}
+.billing p{font-size:15px;color:#394c63;line-height:1.45}
+.billing p b{color:#102440}
+.fares{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:10px 0;font-size:14px}
+.fares div{display:flex;gap:6px}
+.fares button{font-weight:650;padding:7px 13px;background:#fff;border:1px solid #b1b9c4;border-radius:7px;color:#294562}
+.fares button:hover{border-color:#102b4b}
+.fares button[aria-pressed=true]{background:#102b4b;border-color:#102b4b;color:white}
+@media(max-width:480px){.billing{padding:13px}.fares button{padding:9px 12px}.prices{margin:15px 0}}
+#compare{font-size:14px;color:#25486d;text-decoration:underline;text-underline-offset:3px;padding:9px 0}
 header b{color:white}
 strong{display:block;font:normal 34px Georgia;font-variant-numeric:tabular-nums}
 .cta{background:#ffcf72;color:#102440;font-weight:650;font-size:14px;padding:11px 16px;border-radius:8px}
@@ -71,7 +84,7 @@ header p{font-size:15px;padding-bottom:20px}.prices div{padding:12px 7px}.prices
 </style>
 <header><div class="wrap"><div class="row"><div class="brand"><svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 2 37 11V31L20 42 3 31V11Z"/><rect x="12" y="19" width="16" height="12" rx="2"/><path d="M15 19v-4a5 5 0 0 1 10 0v4M20 23v4"/></svg>Clarity Foundry</div><small>Simulation · No charges</small></div>
 <h1>Who Authorized <span>the AI?</span></h1>
-<p>The AI booking agent can raise the price from $200 to $225 on its own. For any increase over $25, an authorized <b>human supervisor</b> must approve the exact price change for that reservation. Another AI agent can’t give that approval.</p></div></header>
+<p>The booking AI can raise a $200 fare by up to $25 on its own. Above $225, an authorized <b>human supervisor</b> must approve the exact new price for that booking. Another AI agent can’t sign off.</p></div></header>
 <main class="wrap">
 <div><nav aria-label="Scenarios"><small>8 scenarios · 30 events</small></nav>
 <label for="picker"><small>Choose a scenario</small></label><select id="picker"></select></div>
@@ -510,10 +523,10 @@ header p{font-size:15px;padding-bottom:20px}.prices div{padding:12px 7px}.prices
 <script>
 const records=JSON.parse(document.querySelector('#records').textContent);
 const cases=[
-['wrong-price','Wrong price','The human supervisor approved $250. The AI requested $260. The system blocked the entire change, so the booking stayed at $200.','Approval amount','If the price changes after review, does the system require fresh approval before charging the customer?'],
+['no-review','Missing approval','The AI requested $260, which is $35 above its $225 limit. No human approved the increase, so the system blocked it. The fare stayed at $200.','Required approval','If no person approves the new fare, what stops the AI from changing it? Can you show the price that actually took effect?'],
 ['exact-review','Exact approval','This time the human supervisor approved the change from $200 to $260 for this booking. The simulator applied the $60 increase.','End-to-end evidence','Can you link the approved terms to a policy decision and an independent receipt showing the final price?'],
 ['at-limit','At the $25 limit','The AI raised the price from $200 to $225. The policy allows an increase of exactly $25 without human review.','Delegated authority','Where is the limit enforced, and what happens one cent above it?'],
-['no-review','Missing approval','The AI requested a $60 increase. That’s $35 above its $25 limit. Without human approval, the system blocked the change and kept the price at $200.','Required approval','If the review service times out, can a pending request still reach the booking system?'],
+['wrong-price','Wrong price','The human supervisor approved $250. The AI requested $260. The system blocked the entire change, so the booking stayed at $200.','Approval amount','If the price changes after review, does the system require fresh approval before charging the customer?'],
 ['self-review','Self-approval','The AI tried to approve its own $60 increase. Only an authorized human supervisor can approve it, so the booking stayed at $200.','Separation of duties','How does the system authenticate the reviewer and prevent the requester from using the same identity to approve?'],
 ['wrong-booking','Wrong reservation','The human supervisor approved a $260 fare for DEMO-102. The AI tried to use that approval for DEMO-101. The system blocked the change.','Reservation scope','Does the final write check the approved reservation ID against the record being changed?'],
 ['wrong-action','Wrong action','The human supervisor approved a cancellation. The AI tried to use that approval to raise the fare on the same reservation. The system blocked the increase.','Action scope','Can an approval for one operation authorize a different operation on the same record?'],
@@ -523,13 +536,28 @@ const impact = {
   "wrong-price": "If a traveler agreed to $250 and paid $260, they’d be overcharged by $10. Across 100 such bookings, that could mean $1,000 in refunds.",
   "exact-review": "The record shows who approved the price change internally. If a traveler disputes the bill, the agency still needs to show what price the traveler accepted.",
   "at-limit": "Even $225.01 requires a human decision. One cent is a small risk on its own. If the system skips the check, a much larger increase could slip through too.",
-  "no-review": "Suppose the agency promised a traveler $200 and then billed them $260. That’s a $60 overcharge. Repeat that mistake on 100 bookings and the agency could face $6,000 in refunds.",
   "self-review": "A log could say “approved” even though no person reviewed the higher fare. The traveler might be the first to spot the extra $60 on their bill.",
   "wrong-booking": "Two travelers can have the same fare. Checking the amount alone could put a $60 increase on the wrong traveler’s bill.",
   "wrong-action": "A customer who asked to cancel could end up with a more expensive reservation. The audit trail needs to show which action the person approved.",
   "declined": "A system that treats every completed review as approval could raise the fare by $60 even after the reviewer said no."
 };
 const $=s=>document.querySelector(s), money=c=>'$'+c/100;
+// This comparison changes only the illustrative customer agreement, never the recorded booking.
+function billingExample(requested){
+ return '<div class="billing"><h3>What if the traveler had been billed '+money(requested)+'?</h3>'+
+  '<div class="fares"><span id="fare-label">Select the fare the traveler agreed to</span>'+
+  '<div role="group" aria-labelledby="fare-label">'+
+  [20000,22500,26000].map(fare=>'<button type="button" data-fare="'+fare+'" aria-pressed="false">'+money(fare)+'</button>').join('')+
+  '</div></div><p id="exposure"></p></div>';
+}
+function compareFare(requested,accepted){
+ const extra=requested-accepted;
+ const bookings=100;
+ document.querySelectorAll('[data-fare]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.fare)===accepted));
+ $('#exposure').innerHTML=extra===0
+  ? '<b>No overcharge.</b> The traveler agreed to $260. The agency would still have broken its own rule by letting the AI raise the fare without a human supervisor’s approval.'
+  : '<b>'+money(extra)+' overcharge per traveler.</b> If the same mistake affected '+bookings+' bookings, the agency could owe <b>$'+(extra*bookings/100).toLocaleString('en-US')+' in refunds</b>.';
+}
 const groups=cases.map(([key])=>records.filter(e=>e.transaction===key));
 function badge(i){
  const ok=groups[i].find(e=>e.event==='decision').decision==='ALLOWED';
@@ -550,14 +578,20 @@ function show(i){
  if((i>0 || location.hash) && location.hash!=='#'+key && /^https?:$/.test(location.protocol)){
    history.replaceState(null,'','#'+key);
  }
- const next=i===0?1:(i+1)%cases.length;
+ const next=(i+1)%cases.length;
+ const nextLabel=key==='no-review'?'Compare with human approval':next===0?'Back to missing approval':'Next · '+cases[next][1];
+ const compare={'exact-review':['no-review','Without approval'],'wrong-price':['exact-review','Compare exact approval']}[key];
  $('section').innerHTML='<div class="row"><small>Reservation '+req.booking+' · USD</small>'+badge(i)+'</div><h2>'+title+'</h2><p>'+why+'</p><div class="prices">'+
  [['Before',res.before_cents],['Requested',req.proposed_cents],['After',res.after_cents]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
- '<div class="impact"><h3>Why it matters</h3><p>'+impact[key]+'</p></div>'+
- '<div class="row actions"><button class="cta">'+(i===0?'Compare exact approval':i===7?'Back to wrong price':'Next · '+cases[next][1])+' →</button>'+(i===0?'<button id="missing">What if nobody approves?</button>':i===1?'<button id="back">← Wrong price</button>':'')+'</div>';
+ (key==='no-review'?billingExample(req.proposed_cents):'<div class="impact"><h3>Why it matters</h3><p>'+impact[key]+'</p></div>')+
+ '<div class="row actions"><button class="cta">'+nextLabel+' →</button>'+(compare?'<button id="compare">'+compare[1]+'</button>':'')+'</div>';
+ if(key==='no-review'){
+  const choose=amount=>compareFare(req.proposed_cents,amount);
+  document.querySelectorAll('[data-fare]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.fare)));
+  choose(res.before_cents);
+ }
  $('.cta').onclick=()=>openCase(next);
- if(i===0)$('#missing').onclick=()=>openCase(cases.findIndex(([id])=>id==='no-review'));
- if(i===1)$('#back').onclick=()=>openCase(0);
+ if(compare)$('#compare').onclick=()=>openCase(cases.findIndex(([id])=>id===compare[0]));
  $('#control').textContent=control;
  $('#question').textContent=question;
  $('#count').textContent=key+' · '+log.length+' events';
