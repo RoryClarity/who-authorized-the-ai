@@ -692,7 +692,7 @@ function show(i,updateLink=true){
   document.querySelectorAll('[data-fare]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.fare)));
   choose(res.before_cents);
  }
- $('.cta').onclick=()=>openCase(next);
+ $('section .cta').onclick=()=>openCase(next);
  if(compare)$('#compare').onclick=()=>openCase(cases.findIndex(([id])=>id===compare[0]));
  $('#control').textContent=control;
  $('#question').textContent=question;
@@ -714,7 +714,7 @@ function show(i,updateLink=true){
 }
 function openCase(index){
  show(index);
- $('.cta').focus({preventScroll:true});
+ $('section .cta').focus({preventScroll:true});
  $('section').scrollIntoView({block:'nearest'});
 }
 function showLinkedCase(){
