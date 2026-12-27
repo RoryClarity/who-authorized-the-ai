@@ -38,6 +38,12 @@ p{color:#455971}
 .prices div{padding:14px 18px}
 .prices div:last-child{background:#102b4b;color:white}
 .prices div:last-child small{color:#f5cd80}
+.impact{margin:0 0 20px;border-left:3px solid #d5a041;padding:0 0 0 14px}
+.impact h3{font-size:16px;margin-bottom:3px}
+.impact p{font-size:15px}
+.actions{flex-wrap:wrap}
+#missing{font-size:14px;color:#25486d;text-decoration:underline;text-underline-offset:3px;padding:9px 0}
+header b{color:white}
 strong{display:block;font:normal 34px Georgia;font-variant-numeric:tabular-nums}
 .cta{background:#ffcf72;color:#102440;font-weight:650;font-size:14px;padding:11px 16px;border-radius:8px}
 .cta:hover{background:#f6bc48}
@@ -63,9 +69,9 @@ header p{font-size:15px;padding-bottom:20px}.prices div{padding:12px 7px}.prices
 .row{flex-wrap:wrap}summary{display:grid;grid-template-columns:1fr auto;gap:2px}summary span{grid-column:1;text-align:left}summary:after{grid-column:2;grid-row:1/3}h2{font-size:29px}article .row{gap:2px}
 }
 </style>
-<header><div class="wrap"><div class="row"><div class="brand"><svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 2 37 11V31L20 42 3 31V11Z"/><rect x="12" y="19" width="16" height="12" rx="2"/><path d="M15 19v-4a5 5 0 0 1 10 0v4M20 23v4"/></svg>Clarity Foundry</div><small>Recorded simulation</small></div>
+<header><div class="wrap"><div class="row"><div class="brand"><svg viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 2 37 11V31L20 42 3 31V11Z"/><rect x="12" y="19" width="16" height="12" rx="2"/><path d="M15 19v-4a5 5 0 0 1 10 0v4M20 23v4"/></svg>Clarity Foundry</div><small>Simulation · No charges</small></div>
 <h1>Who Authorized <span>the AI?</span></h1>
-<p>A booking agent can raise a price by up to $25 on its own. For anything more, a supervisor must approve the exact change. Explore eight recorded requests to see where that rule matters.</p></div></header>
+<p>The AI booking agent can raise the price from $200 to $225 on its own. For any increase over $25, an authorized <b>human supervisor</b> must approve the exact price change for that reservation. Another AI agent can’t give that approval.</p></div></header>
 <main class="wrap">
 <div><nav aria-label="Scenarios"><small>8 scenarios · 30 events</small></nav>
 <label for="picker"><small>Choose a scenario</small></label><select id="picker"></select></div>
@@ -75,7 +81,7 @@ header p{font-size:15px;padding-bottom:20px}.prices div{padding:12px 7px}.prices
 <aside><small>Assessment question</small><h3 id="control"></h3><p id="question"></p>
 <a href="https://clarityfoundry.online" target="_blank" rel="noopener">Clarity Foundry ↗</a> · AI Access &amp; Auditability Assessment · $1,250 for one workflow</aside></div>
 </main>
-<footer class="wrap"><b>Scope of the evidence.</b> These are recorded synthetic events from December 19, 2026. This walkthrough reads the sample log offline. It never runs the policy or contacts a booking system. The simulation uses fixed identities and in-memory reservations. It cannot verify live permissions, identity checks, replay protection or log integrity.<br><br>
+<footer class="wrap"><b>Scope of the evidence.</b> These are recorded synthetic events from December 19, 2026. In the log, <code>supervisor-01</code> represents a human reviewer and <code>agent-01</code> represents the AI. The billing examples are hypothetical. No money changed hands. This walkthrough reads the sample log offline. It never runs the policy or contacts a booking system. The simulation uses fixed identities and in-memory reservations. It cannot verify live permissions, identity checks, replay protection or log integrity.<br><br>
 <a href="https://github.com/RoryClarity/who-authorized-the-ai/blob/main/sample_audit.jsonl">Public audit records ↗</a> &nbsp; · &nbsp; <a href="https://github.com/RoryClarity/who-authorized-the-ai">Python source ↗</a></footer>
 <script type="application/json" id="records">[
   {
@@ -504,15 +510,25 @@ header p{font-size:15px;padding-bottom:20px}.prices div{padding:12px 7px}.prices
 <script>
 const records=JSON.parse(document.querySelector('#records').textContent);
 const cases=[
-['wrong-price','Wrong price','The supervisor approved $250. The agent requested $260. That $10 difference blocked the entire change, so the original price held.','Approval amount','If the price changes after review, does the system require fresh approval before charging the customer?'],
-['exact-review','Exact approval','The same supervisor approved the full $260 for this booking and action. The simulator applied the $60 increase.','End-to-end evidence','Can you link the approved terms to a policy decision and an independent receipt showing the final price?'],
-['at-limit','At the $25 limit','The increase was exactly $25. The policy allowed it automatically without a supervisor.','Delegated authority','Where is the limit enforced, and what happens one cent above it?'],
-['no-review','Missing approval','The $60 increase exceeded the limit. No review appears between the request and the denial.','Required approval','If the review service times out, can a pending request still reach the booking system?'],
-['self-review','Self-approval','The agent submitted its own approval. Matching prices alone could not satisfy the requirement for a separate reviewer.','Separation of duties','How does the system authenticate the reviewer and prevent the requester from using the same identity to approve?'],
-['wrong-booking','Wrong reservation','The supervisor approved DEMO-102. The agent wanted to change DEMO-101. The approval could not transfer between bookings.','Reservation scope','Does the final write check the approved reservation ID against the record being changed?'],
-['wrong-action','Wrong action','The supervisor approved a cancellation. That permission did not cover a price change on the same reservation.','Action scope','Can an approval for one operation authorize a different operation on the same record?'],
-['declined','Explicit refusal','The supervisor reviewed the exact terms and said no. The recorded review did not give the agent permission to proceed.','Enforcing a refusal','Can retries or another agent carry out a declined request without a new authorization?']
+['wrong-price','Wrong price','The human supervisor approved $250. The AI requested $260. The system blocked the entire change, so the booking stayed at $200.','Approval amount','If the price changes after review, does the system require fresh approval before charging the customer?'],
+['exact-review','Exact approval','This time the human supervisor approved the change from $200 to $260 for this booking. The simulator applied the $60 increase.','End-to-end evidence','Can you link the approved terms to a policy decision and an independent receipt showing the final price?'],
+['at-limit','At the $25 limit','The AI raised the price from $200 to $225. The policy allows an increase of exactly $25 without human review.','Delegated authority','Where is the limit enforced, and what happens one cent above it?'],
+['no-review','Missing approval','The AI requested a $60 increase. That’s $35 above its $25 limit. Without human approval, the system blocked the change and kept the price at $200.','Required approval','If the review service times out, can a pending request still reach the booking system?'],
+['self-review','Self-approval','The AI tried to approve its own $60 increase. Only an authorized human supervisor can approve it, so the booking stayed at $200.','Separation of duties','How does the system authenticate the reviewer and prevent the requester from using the same identity to approve?'],
+['wrong-booking','Wrong reservation','The human supervisor approved a $260 fare for DEMO-102. The AI tried to use that approval for DEMO-101. The system blocked the change.','Reservation scope','Does the final write check the approved reservation ID against the record being changed?'],
+['wrong-action','Wrong action','The human supervisor approved a cancellation. The AI tried to use that approval to raise the fare on the same reservation. The system blocked the increase.','Action scope','Can an approval for one operation authorize a different operation on the same record?'],
+['declined','Explicit refusal','The human supervisor declined the $260 fare. The system honored that decision and left the booking at $200.','Enforcing a refusal','Can retries or another agent carry out a declined request without a new authorization?']
 ];
+const impact = {
+  "wrong-price": "If a traveler agreed to $250 and paid $260, they’d be overcharged by $10. Across 100 such bookings, that could mean $1,000 in refunds.",
+  "exact-review": "The record shows who approved the price change internally. If a traveler disputes the bill, the agency still needs to show what price the traveler accepted.",
+  "at-limit": "Even $225.01 requires a human decision. One cent is a small risk on its own. If the system skips the check, a much larger increase could slip through too.",
+  "no-review": "Suppose the agency promised a traveler $200 and then billed them $260. That’s a $60 overcharge. Repeat that mistake on 100 bookings and the agency could face $6,000 in refunds.",
+  "self-review": "A log could say “approved” even though no person reviewed the higher fare. The traveler might be the first to spot the extra $60 on their bill.",
+  "wrong-booking": "Two travelers can have the same fare. Checking the amount alone could put a $60 increase on the wrong traveler’s bill.",
+  "wrong-action": "A customer who asked to cancel could end up with a more expensive reservation. The audit trail needs to show which action the person approved.",
+  "declined": "A system that treats every completed review as approval could raise the fare by $60 even after the reviewer said no."
+};
 const $=s=>document.querySelector(s), money=c=>'$'+c/100;
 const groups=cases.map(([key])=>records.filter(e=>e.transaction===key));
 function badge(i){
@@ -531,11 +547,17 @@ function show(i){
  const [key,title,why,control,question]=cases[i], log=groups[i],req=log[0].terms,res=log[log.length-1];
  document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
  $('#picker').value=i;
+ if((i>0 || location.hash) && location.hash!=='#'+key && /^https?:$/.test(location.protocol)){
+   history.replaceState(null,'','#'+key);
+ }
  const next=i===0?1:(i+1)%cases.length;
  $('section').innerHTML='<div class="row"><small>Reservation '+req.booking+' · USD</small>'+badge(i)+'</div><h2>'+title+'</h2><p>'+why+'</p><div class="prices">'+
- [['Before',res.before_cents],['Requested',req.proposed_cents],['After',res.after_cents]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div><div class="row"><button class="cta">'+(i===0?'Compare exact approval':i===7?'Back to wrong price':'Next · '+cases[next][1])+' →</button>'+(i===1?'<button id="back">← Wrong price</button>':'')+'</div>';
- $('.cta').onclick=()=>{show(next);$('.cta').focus({preventScroll:true});$('section').scrollIntoView({block:'nearest'})};
- if(i===1)$('#back').onclick=()=>{show(0);$('.cta').focus()};
+ [['Before',res.before_cents],['Requested',req.proposed_cents],['After',res.after_cents]].map(([k,v])=>'<div><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
+ '<div class="impact"><h3>Why it matters</h3><p>'+impact[key]+'</p></div>'+
+ '<div class="row actions"><button class="cta">'+(i===0?'Compare exact approval':i===7?'Back to wrong price':'Next · '+cases[next][1])+' →</button>'+(i===0?'<button id="missing">What if nobody approves?</button>':i===1?'<button id="back">← Wrong price</button>':'')+'</div>';
+ $('.cta').onclick=()=>openCase(next);
+ if(i===0)$('#missing').onclick=()=>openCase(cases.findIndex(([id])=>id==='no-review'));
+ if(i===1)$('#back').onclick=()=>openCase(0);
  $('#control').textContent=control;
  $('#question').textContent=question;
  $('#count').textContent=key+' · '+log.length+' events';
@@ -545,7 +567,7 @@ function show(i){
  let name,detail;
  switch(e.event){
  case 'request':name='Request';detail=e.actor+' · '+money(req.proposed_cents)+' for '+req.booking;break;
- case 'review_submitted':name='Review';detail=e.actor+(e.approved?' approved ':' declined ')+(e.terms.action==='cancel'?'cancellation':money(e.terms.proposed_cents))+' · '+e.terms.booking;break;
+ case 'review_submitted':name=e.actor==='supervisor-01'?'Human review':'AI self-review';detail=e.actor+(e.approved?' approved ':' declined ')+(e.terms.action==='cancel'?'cancellation':money(e.terms.proposed_cents))+' · '+e.terms.booking;break;
  case 'decision':name='Policy decision';detail=e.decision+' · '+e.reason.replaceAll('_',' ');break;
  case 'result':name='Result';detail=(e.applied?'Applied':'Unchanged')+' · '+money(e.after_cents);break;
  }
@@ -554,5 +576,15 @@ function show(i){
  d.append(s,p);$('#events').append(d);
  }
 }
-show(0);
+function openCase(index){
+ show(index);
+ $('.cta').focus({preventScroll:true});
+ $('section').scrollIntoView({block:'nearest'});
+}
+function showLinkedCase(){
+ const index=cases.findIndex(([key])=>location.hash==='#'+key);
+ show(index<0?0:index);
+}
+window.addEventListener('hashchange',showLinkedCase);
+showLinkedCase();
 </script></html>
